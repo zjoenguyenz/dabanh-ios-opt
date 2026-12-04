@@ -1,20 +1,13 @@
 import Foundation
 
-/// Manchester United background wallpapers for the MU theme
-/// (theme-mu, 2026-11-22): the iOS port of the tvOS loader
-/// (~/workspace/dabanh-tvos/DaBanh/Wallpapers.swift). The URL
-/// list refreshes from the owner's GitHub mirror at launch and
-/// is disk-cached — a background is added or dropped by
-/// pushing one JSON file, never by rebuilding the app. Mirrors
-/// Crests.swift's load / cache / refresh shape.
-///
-/// iOS difference from the tvOS original: there is NO bundled
-/// baseline in this target (the leader's "bundled-none"
-/// ruling) — before the first successful refresh the list is
-/// empty and the MU surfaces fall back to the design's
-/// featured base colour + gradient. Wallpaper entries are
-/// remote URLs — no bundle growth.
-enum MUWallpapers {
+/// Manchester United background wallpapers, shared by the
+/// apps. The URL list ships inside the app (`wallpapers.json`
+/// in the bundle) as the offline baseline, and the store
+/// refreshes it from the owner's GitHub mirror at launch — a
+/// background is then added or dropped by pushing one JSON
+/// file, never by rebuilding the app. Mirrors Crests.swift's
+/// load / cache / refresh shape.
+enum Wallpapers {
 
     /// The live-updating copy, republished with the playlist mirror.
     static let remoteURL = URL(string: "https://raw.githubusercontent.com/zjoenguyenz/dabanh-playlist/main/wallpapers.json")!
@@ -44,8 +37,8 @@ enum MUWallpapers {
     }
 
     /// Decode one payload into the MU image URLs, in file
-    /// order. The sanity guard mirrors the tvOS original: a
-    /// payload with fewer than 10 MU images is not a real
+    /// order. The sanity guard mirrors Crests' >= 100 rule:
+    /// a payload with fewer than 10 MU images is not a real
     /// wallpapers file and is rejected whole.
     private static func decode(_ data: Data) -> [URL]? {
         guard let payload = try? JSONDecoder().decode(Payload.self, from: data),
@@ -62,15 +55,18 @@ enum MUWallpapers {
            let urls = decode(data) {
             return urls
         }
-        return []
+        guard let url = Bundle.main.url(forResource: "wallpapers", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let urls = decode(data)
+        else { return [] }
+        return urls
     }
 
     /// The live list, behind a lock box: refreshRemote swaps it
     /// from the main actor while views read it from wherever
     /// they render. (Swift 6 language mode: a bare mutable
     /// static var is not concurrency-safe; the box keeps every
-    /// read safe — same pattern as Crests.MapBox and the tvOS
-    /// loader's ListBox.)
+    /// target's reads safe — same pattern as Crests.MapBox.)
     private final class ListBox: @unchecked Sendable {
         private let lock = NSLock()
         private var value: [URL]
@@ -94,22 +90,6 @@ enum MUWallpapers {
     /// MU image URLs, in file order.
     static func images() -> [URL] {
         urls
-    }
-
-    /// The artwork the MU surfaces lead with (the featured
-    /// card + the match-detail hero): the viewer's persisted
-    /// Hình nền choice (FIX-MU-5, item A — UserDefaults
-    /// `dabanh-mu-wallpaper`) when it is set AND still
-    /// present in the list, else the shared list's first
-    /// image. Nil when no list has loaded yet — the surfaces
-    /// then paint the design's fallback (featured base
-    /// #261A1C + the featured gradient).
-    static func heroImage() -> URL? {
-        if let raw = UserDefaults.standard.string(forKey: "dabanh-mu-wallpaper"),
-           let chosen = URL(string: raw), urls.contains(chosen) {
-            return chosen
-        }
-        return urls.first
     }
 
     /// Fetch the mirror's wallpapers.json; when it differs from
