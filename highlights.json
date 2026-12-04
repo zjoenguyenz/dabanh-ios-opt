@@ -1,518 +1,743 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-23T23:09:32Z",
+  "generatedAt": "2026-12-04T00:00:40Z",
   "matches": [
     {
       "competition": "premier-league",
-      "home": "Brentford",
-      "away": "Everton",
-      "scoreHome": 4,
-      "scoreAway": 0,
-      "matchDate": "2026-11-23T20:00:00Z",
-      "espnEventId": "401879237",
-      "sources": [
-        {
-          "kind": "youtube",
-          "ref": "NZDyGQNYBRU",
-          "label": "USA Sports",
-          "official": false,
-          "durationSec": null,
-          "addedAt": "2026-11-23T22:38:28Z"
-        },
-        {
-          "kind": "youtube",
-          "ref": "rjZthGDG1Vs",
-          "label": "Goal Rush TV",
-          "official": false,
-          "durationSec": null,
-          "addedAt": "2026-11-23T22:38:31Z"
-        },
-        {
-          "kind": "youtube",
-          "ref": "amHGzfq9DCw",
-          "label": "NBC Sports",
-          "official": true,
-          "durationSec": null,
-          "addedAt": "2026-11-23T23:08:32Z"
-        }
-      ]
-    },
-    {
-      "competition": "la-liga",
-      "home": "Levante",
-      "away": "Elche",
+      "home": "Tottenham Hotspur",
+      "away": "Fulham",
       "scoreHome": 1,
       "scoreAway": 1,
-      "matchDate": "2026-11-23T20:00:00Z",
-      "espnEventId": "401882802",
-      "sources": [
-        {
-          "kind": "espn-mp4",
-          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1123/2604c537-9eeb-47e5-a1d1-f8c889360f1a/2604c537-9eeb-47e5-a1d1-f8c889360f1a.mp4",
-          "label": "ESPN",
-          "official": true,
-          "durationSec": 70,
-          "addedAt": "2026-11-23T22:09:21Z"
-        }
-      ]
-    },
-    {
-      "competition": "la-liga",
-      "home": "Getafe",
-      "away": "Atlético Madrid",
-      "scoreHome": 0,
-      "scoreAway": 3,
-      "matchDate": "2026-11-22T20:00:00Z",
-      "espnEventId": "401882803",
-      "sources": []
-    },
-    {
-      "competition": "la-liga",
-      "home": "Osasuna",
-      "away": "Málaga",
-      "scoreHome": 1,
-      "scoreAway": 0,
-      "matchDate": "2026-11-22T17:30:00Z",
-      "espnEventId": "401882801",
-      "sources": [
-        {
-          "kind": "espn-mp4",
-          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1122/2ce5921f-342d-4aba-b850-14a787dc15f7/2ce5921f-342d-4aba-b850-14a787dc15f7.mp4",
-          "label": "ESPN",
-          "official": true,
-          "durationSec": 66,
-          "addedAt": "2026-11-22T20:22:50Z"
-        }
-      ]
-    },
-    {
-      "competition": "premier-league",
-      "home": "Liverpool",
-      "away": "Manchester United",
-      "scoreHome": 4,
-      "scoreAway": 0,
-      "matchDate": "2026-11-22T16:30:00Z",
-      "espnEventId": "401878755",
+      "matchDate": "2026-12-03T20:00:00Z",
+      "espnEventId": "401878749",
       "sources": [
         {
           "kind": "youtube",
-          "ref": "WyJJGWj09To",
-          "label": "NBC Sports",
-          "official": true,
-          "durationSec": 950,
-          "addedAt": "2026-11-22T20:22:01Z"
-        },
-        {
-          "kind": "youtube",
-          "ref": "eJShdUmAqMc",
-          "label": "Dollar VFX",
-          "official": false,
-          "durationSec": 134,
-          "addedAt": "2026-11-22T20:22:03Z"
-        }
-      ]
-    },
-    {
-      "competition": "la-liga",
-      "home": "Racing Santander",
-      "away": "Real Sociedad",
-      "scoreHome": 3,
-      "scoreAway": 2,
-      "matchDate": "2026-11-22T15:15:00Z",
-      "espnEventId": "401882800",
-      "sources": [
-        {
-          "kind": "espn-mp4",
-          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1122/c7aa34fb-c07f-4aef-929b-baa1acdb86fd/c7aa34fb-c07f-4aef-929b-baa1acdb86fd.mp4",
-          "label": "ESPN",
-          "official": true,
-          "durationSec": 71,
-          "addedAt": "2026-11-22T20:22:47Z"
-        }
-      ]
-    },
-    {
-      "competition": "premier-league",
-      "home": "Hull City",
-      "away": "Brighton & Hove Albion",
-      "scoreHome": 2,
-      "scoreAway": 0,
-      "matchDate": "2026-11-22T14:00:00Z",
-      "espnEventId": "401879234",
-      "sources": [
-        {
-          "kind": "youtube",
-          "ref": "1qoPoVQFZWM",
-          "label": "NBC Sports",
-          "official": true,
-          "durationSec": 710,
-          "addedAt": "2026-11-22T20:21:57Z"
-        },
-        {
-          "kind": "youtube",
-          "ref": "0ofyoUKGddE",
+          "ref": "ZkZsZdcxaas",
           "label": "USA Sports",
           "official": false,
-          "durationSec": 583,
-          "addedAt": "2026-11-22T20:21:58Z"
+          "durationSec": null,
+          "addedAt": "2026-12-03T23:57:08Z"
         },
         {
           "kind": "youtube",
-          "ref": "oovhOf9FpXg",
-          "label": "Telemundo Deportes",
+          "ref": "OCzxxniQ1Zw",
+          "label": "Tottenham Hotspur",
           "official": false,
           "durationSec": null,
-          "addedAt": "2026-11-23T20:09:11Z"
+          "addedAt": "2026-12-03T23:57:09Z"
         }
       ]
     },
     {
       "competition": "la-liga",
       "home": "Barcelona",
-      "away": "Villarreal",
-      "scoreHome": 3,
-      "scoreAway": 2,
-      "matchDate": "2026-11-22T13:00:00Z",
-      "espnEventId": "401882804",
-      "sources": [
-        {
-          "kind": "youtube",
-          "ref": "Ngrd58fZSVA",
-          "label": "LALIGA EA SPORTS",
-          "official": true,
-          "durationSec": 194,
-          "addedAt": "2026-11-22T20:22:45Z"
-        }
-      ]
-    },
-    {
-      "competition": "la-liga",
-      "home": "Real Madrid",
-      "away": "Celta Vigo",
+      "away": "Atlético Madrid",
       "scoreHome": 2,
       "scoreAway": 1,
-      "matchDate": "2026-11-21T20:00:00Z",
-      "espnEventId": "401882798",
-      "sources": [
-        {
-          "kind": "espn-mp4",
-          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1121/dfc8f487-e97f-4562-8602-ec33a26231f0/dfc8f487-e97f-4562-8602-ec33a26231f0.mp4",
-          "label": "ESPN",
-          "official": true,
-          "durationSec": 73,
-          "addedAt": "2026-11-23T15:38:13Z"
-        }
-      ]
-    },
-    {
-      "competition": "premier-league",
-      "home": "Newcastle United",
-      "away": "Arsenal",
-      "scoreHome": 2,
-      "scoreAway": 2,
-      "matchDate": "2026-11-21T17:30:00Z",
-      "espnEventId": "401879232",
-      "sources": [
-        {
-          "kind": "youtube",
-          "ref": "I7ooFa4RCvQ",
-          "label": "Sky Sports Premier League",
-          "official": true,
-          "durationSec": 193,
-          "addedAt": "2026-11-22T20:22:41Z"
-        }
-      ]
-    },
-    {
-      "competition": "la-liga",
-      "home": "Sevilla",
-      "away": "Real Betis",
-      "scoreHome": 1,
-      "scoreAway": 1,
-      "matchDate": "2026-11-21T17:30:00Z",
-      "espnEventId": "401882797",
-      "sources": [
-        {
-          "kind": "espn-mp4",
-          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1121/a4b6d4b5-d1c1-48a9-bdca-130245d5ae1d/a4b6d4b5-d1c1-48a9-bdca-130245d5ae1d.mp4",
-          "label": "ESPN",
-          "official": true,
-          "durationSec": 71,
-          "addedAt": "2026-11-22T20:22:58Z"
-        }
-      ]
-    },
-    {
-      "competition": "la-liga",
-      "home": "Rayo Vallecano",
-      "away": "Valencia",
-      "scoreHome": 0,
-      "scoreAway": 1,
-      "matchDate": "2026-11-21T15:15:00Z",
-      "espnEventId": "401882799",
-      "sources": [
-        {
-          "kind": "espn-mp4",
-          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1121/a76cc23b-9d3e-4290-981a-91664e46d8e3/a76cc23b-9d3e-4290-981a-91664e46d8e3.mp4",
-          "label": "ESPN",
-          "official": true,
-          "durationSec": 74,
-          "addedAt": "2026-11-22T20:22:55Z"
-        }
-      ]
+      "matchDate": "2026-12-02T20:30:00Z",
+      "espnEventId": "401882700",
+      "sources": []
     },
     {
       "competition": "premier-league",
       "home": "AFC Bournemouth",
-      "away": "Nottingham Forest",
-      "scoreHome": 2,
+      "away": "Brighton & Hove Albion",
+      "scoreHome": 0,
       "scoreAway": 0,
-      "matchDate": "2026-11-21T15:00:00Z",
-      "espnEventId": "401879238",
+      "matchDate": "2026-12-02T20:15:00Z",
+      "espnEventId": "401879223",
       "sources": [
         {
           "kind": "youtube",
-          "ref": "cacYEeP4tFU",
+          "ref": "GTotaTEyBt4",
           "label": "NBC Sports",
           "official": true,
-          "durationSec": 560,
-          "addedAt": "2026-11-22T20:22:14Z"
+          "durationSec": null,
+          "addedAt": "2026-12-03T23:58:48Z"
         },
         {
           "kind": "youtube",
-          "ref": "CnVmiIsfFdM",
+          "ref": "0hhfNZStfQU",
           "label": "Telemundo Deportes",
           "official": false,
           "durationSec": null,
-          "addedAt": "2026-11-23T06:08:50Z"
-        },
-        {
-          "kind": "youtube",
-          "ref": "7fvOlv2H1uk",
-          "label": "CHEFON FF",
-          "official": false,
-          "durationSec": null,
-          "addedAt": "2026-11-23T17:08:51Z"
-        },
-        {
-          "kind": "youtube",
-          "ref": "vJ-N96YMZ8w",
-          "label": "EFL",
-          "official": false,
-          "durationSec": null,
-          "addedAt": "2026-11-23T22:38:58Z"
+          "addedAt": "2026-12-03T23:58:51Z"
         }
       ]
     },
     {
       "competition": "premier-league",
       "home": "Aston Villa",
-      "away": "Sunderland",
-      "scoreHome": 0,
-      "scoreAway": 0,
-      "matchDate": "2026-11-21T15:00:00Z",
-      "espnEventId": "401878756",
+      "away": "Everton",
+      "scoreHome": 2,
+      "scoreAway": 1,
+      "matchDate": "2026-12-02T20:15:00Z",
+      "espnEventId": "401878751",
       "sources": [
         {
           "kind": "youtube",
-          "ref": "22n9oyWtQSM",
+          "ref": "IAViILHMeNc",
           "label": "NBC Sports",
           "official": true,
-          "durationSec": 594,
-          "addedAt": "2026-11-22T20:22:20Z"
+          "durationSec": null,
+          "addedAt": "2026-12-02T23:57:11Z"
         },
         {
           "kind": "youtube",
-          "ref": "vwjhCaMIiMc",
-          "label": "Aston Villa Football Club",
-          "official": false,
-          "durationSec": 117,
-          "addedAt": "2026-11-22T20:22:21Z"
-        },
-        {
-          "kind": "youtube",
-          "ref": "TZSf2qjSAX4",
-          "label": "Sunderland AFC",
+          "ref": "dtY8KiPJ0ys",
+          "label": "CHEFON FF",
           "official": false,
           "durationSec": null,
-          "addedAt": "2026-11-23T06:39:04Z"
+          "addedAt": "2026-12-02T23:57:12Z"
         }
       ]
+    },
+    {
+      "competition": "premier-league",
+      "home": "Brentford",
+      "away": "Arsenal",
+      "scoreHome": 1,
+      "scoreAway": 1,
+      "matchDate": "2026-12-02T20:15:00Z",
+      "espnEventId": "401878750",
+      "sources": []
+    },
+    {
+      "competition": "premier-league",
+      "home": "Newcastle United",
+      "away": "Manchester United",
+      "scoreHome": 2,
+      "scoreAway": 1,
+      "matchDate": "2026-12-02T20:15:00Z",
+      "espnEventId": "401879217",
+      "sources": []
     },
     {
       "competition": "premier-league",
       "home": "Chelsea",
-      "away": "Leeds United",
-      "scoreHome": 1,
-      "scoreAway": 4,
-      "matchDate": "2026-11-21T15:00:00Z",
-      "espnEventId": "401879236",
+      "away": "Crystal Palace",
+      "scoreHome": 2,
+      "scoreAway": 1,
+      "matchDate": "2026-12-02T19:30:00Z",
+      "espnEventId": "401879222",
       "sources": [
         {
           "kind": "youtube",
-          "ref": "NCk_eUqcgEE",
+          "ref": "fQycuCajSuE",
           "label": "NBC Sports",
           "official": true,
-          "durationSec": 605,
-          "addedAt": "2026-11-22T20:22:27Z"
+          "durationSec": null,
+          "addedAt": "2026-12-03T23:57:27Z"
         },
         {
           "kind": "youtube",
-          "ref": "yD6SLduQ1PA",
+          "ref": "4n0TIK2XJ3Q",
           "label": "Chelsea Football Club",
-          "official": false,
-          "durationSec": 114,
-          "addedAt": "2026-11-22T20:22:28Z"
-        },
-        {
-          "kind": "youtube",
-          "ref": "7FO9vPbudn4",
-          "label": "Chelsea Football Club",
-          "official": false,
-          "durationSec": 577,
-          "addedAt": "2026-11-22T23:11:43Z"
-        },
-        {
-          "kind": "youtube",
-          "ref": "yxfcpPVnKaI",
-          "label": "Goalithics",
           "official": false,
           "durationSec": null,
-          "addedAt": "2026-11-22T23:36:50Z"
+          "addedAt": "2026-12-03T23:57:28Z"
         }
       ]
     },
     {
       "competition": "premier-league",
-      "home": "Coventry City",
-      "away": "Crystal Palace",
-      "scoreHome": 3,
-      "scoreAway": 2,
-      "matchDate": "2026-11-21T15:00:00Z",
-      "espnEventId": "401879235",
+      "home": "Hull City",
+      "away": "Nottingham Forest",
+      "scoreHome": 1,
+      "scoreAway": 1,
+      "matchDate": "2026-12-02T19:30:00Z",
+      "espnEventId": "401879220",
       "sources": [
         {
           "kind": "youtube",
-          "ref": "t6mOmWF-vF4",
+          "ref": "eJiEXUTuH9M",
           "label": "NBC Sports",
           "official": true,
-          "durationSec": 697,
-          "addedAt": "2026-11-22T20:22:35Z"
-        },
-        {
-          "kind": "youtube",
-          "ref": "oHg7rTSQo2k",
-          "label": "Crystal Palace FC",
-          "official": false,
           "durationSec": null,
-          "addedAt": "2026-11-22T23:36:58Z"
+          "addedAt": "2026-12-02T23:56:57Z"
         },
         {
           "kind": "youtube",
-          "ref": "vxN7jHOZD1Y",
+          "ref": "7pXeu5nHobY",
           "label": "Telemundo Deportes",
           "official": false,
           "durationSec": null,
-          "addedAt": "2026-11-23T19:09:49Z"
+          "addedAt": "2026-12-02T23:56:58Z"
         }
       ]
     },
     {
       "competition": "premier-league",
-      "home": "Tottenham Hotspur",
-      "away": "Ipswich Town",
+      "home": "Liverpool",
+      "away": "Sunderland",
       "scoreHome": 2,
-      "scoreAway": 0,
-      "matchDate": "2026-11-21T15:00:00Z",
-      "espnEventId": "401878754",
-      "sources": []
-    },
-    {
-      "competition": "la-liga",
-      "home": "Alavés",
-      "away": "Deportivo",
-      "scoreHome": 3,
       "scoreAway": 1,
-      "matchDate": "2026-11-21T13:00:00Z",
-      "espnEventId": "401882806",
+      "matchDate": "2026-12-02T19:30:00Z",
+      "espnEventId": "401879219",
       "sources": [
         {
-          "kind": "espn-mp4",
-          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1121/897bcb81-9e7a-4b90-b6eb-56f218a69fd7/897bcb81-9e7a-4b90-b6eb-56f218a69fd7.mp4",
-          "label": "ESPN",
+          "kind": "youtube",
+          "ref": "bK3lcJAlvn0",
+          "label": "NBC Sports",
           "official": true,
-          "durationSec": 68,
-          "addedAt": "2026-11-22T20:22:53Z"
+          "durationSec": null,
+          "addedAt": "2026-12-03T23:58:07Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "to4kAamun3k",
+          "label": "USA Sports",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-12-03T23:58:09Z"
         }
       ]
     },
     {
       "competition": "premier-league",
       "home": "Manchester City",
-      "away": "Fulham",
-      "scoreHome": 1,
-      "scoreAway": 1,
-      "matchDate": "2026-11-21T12:30:00Z",
-      "espnEventId": "401879233",
+      "away": "Leeds United",
+      "scoreHome": 2,
+      "scoreAway": 0,
+      "matchDate": "2026-12-02T19:30:00Z",
+      "espnEventId": "401879218",
       "sources": [
         {
           "kind": "youtube",
-          "ref": "DWlZvq3qtKU",
+          "ref": "yYvmLRhQ4gc",
           "label": "NBC Sports",
           "official": true,
-          "durationSec": 648,
-          "addedAt": "2026-11-22T20:22:08Z"
+          "durationSec": null,
+          "addedAt": "2026-12-03T23:58:27Z"
         },
         {
           "kind": "youtube",
-          "ref": "VLOf_yCtj90",
-          "label": "Goalithics",
+          "ref": "JlrQXI2ra9k",
+          "label": "Leeds United Official",
           "official": false,
           "durationSec": null,
-          "addedAt": "2026-11-22T23:36:24Z"
-        },
-        {
-          "kind": "youtube",
-          "ref": "UNgQeJSI9PI",
-          "label": "Mnoma",
-          "official": false,
-          "durationSec": null,
-          "addedAt": "2026-11-22T23:36:26Z"
-        },
-        {
-          "kind": "youtube",
-          "ref": "run-LP5uCGw",
-          "label": "USA Sports",
-          "official": false,
-          "durationSec": null,
-          "addedAt": "2026-11-22T23:38:44Z"
-        },
-        {
-          "kind": "youtube",
-          "ref": "fr2vgQF2HJI",
-          "label": "FutZio7",
-          "official": false,
-          "durationSec": null,
-          "addedAt": "2026-11-23T14:08:45Z"
+          "addedAt": "2026-12-03T23:58:30Z"
         }
       ]
     },
     {
       "competition": "la-liga",
-      "home": "Athletic Club",
-      "away": "Espanyol",
+      "home": "Real Sociedad",
+      "away": "Real Madrid",
       "scoreHome": 0,
-      "scoreAway": 1,
-      "matchDate": "2026-11-20T20:00:00Z",
-      "espnEventId": "401882805",
+      "scoreAway": 4,
+      "matchDate": "2026-12-02T18:00:00Z",
+      "espnEventId": "401882698",
       "sources": [
         {
           "kind": "espn-mp4",
-          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1120/9feedd41-5f5a-48ed-8196-32572e19bdf5/9feedd41-5f5a-48ed-8196-32572e19bdf5.mp4",
+          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1202/e19adbef-4fef-4d3d-bb92-6d8ec622e37a/e19adbef-4fef-4d3d-bb92-6d8ec622e37a.mp4",
+          "label": "ESPN",
+          "official": true,
+          "durationSec": 70,
+          "addedAt": "2026-12-02T23:57:38Z"
+        }
+      ]
+    },
+    {
+      "competition": "premier-league",
+      "home": "Coventry City",
+      "away": "Ipswich Town",
+      "scoreHome": 2,
+      "scoreAway": 0,
+      "matchDate": "2026-12-01T20:00:00Z",
+      "espnEventId": "401879221",
+      "sources": []
+    },
+    {
+      "competition": "la-liga",
+      "home": "Espanyol",
+      "away": "Getafe",
+      "scoreHome": 0,
+      "scoreAway": 0,
+      "matchDate": "2026-11-30T20:00:00Z",
+      "espnEventId": "401882792",
+      "sources": [
+        {
+          "kind": "espn-mp4",
+          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1130/a2d8e485-e1d7-4a25-8ef6-632d2b616daf/a2d8e485-e1d7-4a25-8ef6-632d2b616daf.mp4",
+          "label": "ESPN",
+          "official": true,
+          "durationSec": 68,
+          "addedAt": "2026-12-01T00:02:48Z"
+        }
+      ]
+    },
+    {
+      "competition": "la-liga",
+      "home": "Real Sociedad",
+      "away": "Sevilla",
+      "scoreHome": 2,
+      "scoreAway": 4,
+      "matchDate": "2026-11-29T20:00:00Z",
+      "espnEventId": "401882788",
+      "sources": [
+        {
+          "kind": "espn-mp4",
+          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1129/2247eb4b-4f2d-42f0-8f00-780d7d4eaf81/2247eb4b-4f2d-42f0-8f00-780d7d4eaf81.mp4",
           "label": "ESPN",
           "official": true,
           "durationSec": 74,
-          "addedAt": "2026-11-22T20:23:03Z"
+          "addedAt": "2026-11-30T00:02:47Z"
+        }
+      ]
+    },
+    {
+      "competition": "la-liga",
+      "home": "Celta Vigo",
+      "away": "Villarreal",
+      "scoreHome": 1,
+      "scoreAway": 2,
+      "matchDate": "2026-11-29T17:30:00Z",
+      "espnEventId": "401882795",
+      "sources": [
+        {
+          "kind": "espn-mp4",
+          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1129/a94f2d0a-7fc4-435a-a58e-0bd475bd1512/a94f2d0a-7fc4-435a-a58e-0bd475bd1512.mp4",
+          "label": "ESPN",
+          "official": true,
+          "durationSec": 72,
+          "addedAt": "2026-11-30T00:02:45Z"
+        }
+      ]
+    },
+    {
+      "competition": "premier-league",
+      "home": "Arsenal",
+      "away": "Manchester City",
+      "scoreHome": 2,
+      "scoreAway": 2,
+      "matchDate": "2026-11-29T16:30:00Z",
+      "espnEventId": "401878753",
+      "sources": [
+        {
+          "kind": "youtube",
+          "ref": "Qvuo_RJERZw",
+          "label": "NBC Sports",
+          "official": true,
+          "durationSec": null,
+          "addedAt": "2026-11-30T00:01:54Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "XDmHFmGl5zI",
+          "label": "Arsenal",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-11-30T00:01:59Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "GFT1zUDwTAU",
+          "label": "CROATBALL",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-12-01T00:02:08Z"
+        }
+      ]
+    },
+    {
+      "competition": "la-liga",
+      "home": "Deportivo",
+      "away": "Barcelona",
+      "scoreHome": 1,
+      "scoreAway": 5,
+      "matchDate": "2026-11-29T15:15:00Z",
+      "espnEventId": "401882794",
+      "sources": [
+        {
+          "kind": "espn-mp4",
+          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1129/eeff68b7-df66-40db-a18a-06595193c529/eeff68b7-df66-40db-a18a-06595193c529.mp4",
+          "label": "ESPN",
+          "official": true,
+          "durationSec": 73,
+          "addedAt": "2026-11-30T00:02:41Z"
+        }
+      ]
+    },
+    {
+      "competition": "premier-league",
+      "home": "Brighton & Hove Albion",
+      "away": "Newcastle United",
+      "scoreHome": 0,
+      "scoreAway": 1,
+      "matchDate": "2026-11-29T14:05:00Z",
+      "espnEventId": "401879231",
+      "sources": [
+        {
+          "kind": "youtube",
+          "ref": "qXmjKxR1rSc",
+          "label": "NBC Sports",
+          "official": true,
+          "durationSec": null,
+          "addedAt": "2026-11-30T00:00:19Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "992HA8hjldE",
+          "label": "USA Sports",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-11-30T00:00:22Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "oBdLuqbnzqs",
+          "label": "Newcastle United",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-12-01T00:00:32Z"
+        }
+      ]
+    },
+    {
+      "competition": "premier-league",
+      "home": "Crystal Palace",
+      "away": "Hull City",
+      "scoreHome": 2,
+      "scoreAway": 3,
+      "matchDate": "2026-11-29T14:05:00Z",
+      "espnEventId": "401879230",
+      "sources": [
+        {
+          "kind": "youtube",
+          "ref": "iaeBj8UzgmI",
+          "label": "NBC Sports",
+          "official": true,
+          "durationSec": null,
+          "addedAt": "2026-11-30T00:00:31Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "Gk4bumI_m0c",
+          "label": "Hull City",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-11-30T00:00:33Z"
+        }
+      ]
+    },
+    {
+      "competition": "premier-league",
+      "home": "Fulham",
+      "away": "AFC Bournemouth",
+      "scoreHome": 1,
+      "scoreAway": 2,
+      "matchDate": "2026-11-29T14:05:00Z",
+      "espnEventId": "401879228",
+      "sources": [
+        {
+          "kind": "youtube",
+          "ref": "_BMF69JRERs",
+          "label": "NBC Sports",
+          "official": true,
+          "durationSec": null,
+          "addedAt": "2026-11-30T00:00:54Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "d6R2f9Qq8QM",
+          "label": "Fulham Football Club",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-11-30T00:01:07Z"
+        }
+      ]
+    },
+    {
+      "competition": "premier-league",
+      "home": "Sunderland",
+      "away": "Tottenham Hotspur",
+      "scoreHome": 0,
+      "scoreAway": 2,
+      "matchDate": "2026-11-29T14:05:00Z",
+      "espnEventId": "401879224",
+      "sources": [
+        {
+          "kind": "youtube",
+          "ref": "ayoXCja0LWM",
+          "label": "NBC Sports",
+          "official": true,
+          "durationSec": null,
+          "addedAt": "2026-11-30T00:01:27Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "pid1Tqa_Flo",
+          "label": "Telemundo Deportes",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-11-30T00:01:33Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "-maE2V49pIU",
+          "label": "Tottenham Hotspur",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-12-01T00:01:37Z"
+        }
+      ]
+    },
+    {
+      "competition": "la-liga",
+      "home": "Valencia",
+      "away": "Osasuna",
+      "scoreHome": 1,
+      "scoreAway": 1,
+      "matchDate": "2026-11-29T13:00:00Z",
+      "espnEventId": "401882787",
+      "sources": [
+        {
+          "kind": "espn-mp4",
+          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1129/9c7c3381-7054-44ec-a3ec-d485d4995f2b/9c7c3381-7054-44ec-a3ec-d485d4995f2b.mp4",
+          "label": "ESPN",
+          "official": true,
+          "durationSec": 73,
+          "addedAt": "2026-11-30T00:02:39Z"
+        }
+      ]
+    },
+    {
+      "competition": "premier-league",
+      "home": "Everton",
+      "away": "Liverpool",
+      "scoreHome": 1,
+      "scoreAway": 1,
+      "matchDate": "2026-11-29T12:00:00Z",
+      "espnEventId": "401879229",
+      "sources": [
+        {
+          "kind": "youtube",
+          "ref": "0tNQcp_AkEQ",
+          "label": "NBC Sports",
+          "official": true,
+          "durationSec": null,
+          "addedAt": "2026-11-30T00:00:04Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "GzE44Tzxtgc",
+          "label": "USA Sports",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-11-30T00:00:11Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "_-D10_K4-AA",
+          "label": "Liverpool FC",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-12-01T00:00:24Z"
+        }
+      ]
+    },
+    {
+      "competition": "la-liga",
+      "home": "Real Madrid",
+      "away": "Alavés",
+      "scoreHome": 1,
+      "scoreAway": 2,
+      "matchDate": "2026-11-28T20:00:00Z",
+      "espnEventId": "401882789",
+      "sources": [
+        {
+          "kind": "espn-mp4",
+          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1128/06fc6c1b-d72c-4ef6-b138-ada4bd26d5cb/06fc6c1b-d72c-4ef6-b138-ada4bd26d5cb.mp4",
+          "label": "ESPN",
+          "official": true,
+          "durationSec": 74,
+          "addedAt": "2026-11-29T00:01:29Z"
+        }
+      ]
+    },
+    {
+      "competition": "premier-league",
+      "home": "Ipswich Town",
+      "away": "Aston Villa",
+      "scoreHome": 2,
+      "scoreAway": 2,
+      "matchDate": "2026-11-28T17:30:00Z",
+      "espnEventId": "401878752",
+      "sources": [
+        {
+          "kind": "youtube",
+          "ref": "5FDP6fPpjSA",
+          "label": "NBC Sports",
+          "official": true,
+          "durationSec": null,
+          "addedAt": "2026-11-28T23:59:39Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "ftHGdZaoano",
+          "label": "Aston Villa Football Club",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-11-28T23:59:44Z"
+        }
+      ]
+    },
+    {
+      "competition": "la-liga",
+      "home": "Elche",
+      "away": "Atlético Madrid",
+      "scoreHome": 2,
+      "scoreAway": 3,
+      "matchDate": "2026-11-28T17:30:00Z",
+      "espnEventId": "401882793",
+      "sources": []
+    },
+    {
+      "competition": "la-liga",
+      "home": "Málaga",
+      "away": "Athletic Club",
+      "scoreHome": 3,
+      "scoreAway": 4,
+      "matchDate": "2026-11-28T15:15:00Z",
+      "espnEventId": "401882790",
+      "sources": [
+        {
+          "kind": "espn-mp4",
+          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1128/5e74b9cc-2325-4323-b793-d3c66007c4ad/5e74b9cc-2325-4323-b793-d3c66007c4ad.mp4",
+          "label": "ESPN",
+          "official": true,
+          "durationSec": 73,
+          "addedAt": "2026-11-29T00:01:24Z"
+        }
+      ]
+    },
+    {
+      "competition": "premier-league",
+      "home": "Leeds United",
+      "away": "Coventry City",
+      "scoreHome": 3,
+      "scoreAway": 0,
+      "matchDate": "2026-11-28T15:00:00Z",
+      "espnEventId": "401879227",
+      "sources": [
+        {
+          "kind": "youtube",
+          "ref": "E88ApRcOOF0",
+          "label": "NBC Sports",
+          "official": true,
+          "durationSec": null,
+          "addedAt": "2026-11-28T23:59:07Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "u2PYghses3k",
+          "label": "Leeds United Official",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-11-28T23:59:09Z"
+        }
+      ]
+    },
+    {
+      "competition": "premier-league",
+      "home": "Manchester United",
+      "away": "Brentford",
+      "scoreHome": 0,
+      "scoreAway": 4,
+      "matchDate": "2026-11-28T15:00:00Z",
+      "espnEventId": "401879226",
+      "sources": [
+        {
+          "kind": "youtube",
+          "ref": "ZUNIU9wILqw",
+          "label": "NBC Sports",
+          "official": true,
+          "durationSec": null,
+          "addedAt": "2026-11-28T23:59:15Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "RBonSCyg2TA",
+          "label": "Telemundo Deportes",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-11-28T23:59:18Z"
+        }
+      ]
+    },
+    {
+      "competition": "la-liga",
+      "home": "Real Betis",
+      "away": "Rayo Vallecano",
+      "scoreHome": 0,
+      "scoreAway": 1,
+      "matchDate": "2026-11-28T13:00:00Z",
+      "espnEventId": "401882796",
+      "sources": [
+        {
+          "kind": "espn-mp4",
+          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1128/afd190d7-817b-423a-972a-aa52a347343e/afd190d7-817b-423a-972a-aa52a347343e.mp4",
+          "label": "ESPN",
+          "official": true,
+          "durationSec": 69,
+          "addedAt": "2026-11-29T00:01:21Z"
+        }
+      ]
+    },
+    {
+      "competition": "premier-league",
+      "home": "Nottingham Forest",
+      "away": "Chelsea",
+      "scoreHome": 3,
+      "scoreAway": 2,
+      "matchDate": "2026-11-27T20:00:00Z",
+      "espnEventId": "401879225",
+      "sources": [
+        {
+          "kind": "youtube",
+          "ref": "SqIUZDGAvXM",
+          "label": "NBC Sports",
+          "official": true,
+          "durationSec": null,
+          "addedAt": "2026-11-27T23:59:47Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "qzP3PZk2kH0",
+          "label": "USA Sports",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-11-27T23:59:48Z"
+        },
+        {
+          "kind": "youtube",
+          "ref": "500ohy7vj38",
+          "label": "Nottingham Forest FC ",
+          "official": false,
+          "durationSec": null,
+          "addedAt": "2026-11-29T00:00:09Z"
+        }
+      ]
+    },
+    {
+      "competition": "la-liga",
+      "home": "Levante",
+      "away": "Racing Santander",
+      "scoreHome": 1,
+      "scoreAway": 3,
+      "matchDate": "2026-11-27T20:00:00Z",
+      "espnEventId": "401882791",
+      "sources": [
+        {
+          "kind": "espn-mp4",
+          "ref": "https://espnmedia-cdn.akamaized.net/espn/media/16x9/wsc/2026/1127/c1faac87-5731-43f4-9b8d-773251bc6141/c1faac87-5731-43f4-9b8d-773251bc6141.mp4",
+          "label": "ESPN",
+          "official": true,
+          "durationSec": 68,
+          "addedAt": "2026-11-28T00:02:46Z"
         }
       ]
     }

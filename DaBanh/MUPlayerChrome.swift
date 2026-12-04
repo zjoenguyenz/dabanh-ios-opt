@@ -204,10 +204,88 @@ final class MUChromeViews {
     /// fullscreen presentation was up — the SwiftUI
     /// board sheet stacks on the cover, UNDER the
     /// presentation, so the tap exits fullscreen first
-    /// and the dismissal's completion opens the board
-    /// once the player view is home. A fresh enter
-    /// (a parity-serviced toggle) cancels the request.
+    /// and the board opens once the player view is home
+    /// AND the turn back has settled in portrait
+    /// (FIX-147: serviceMUAfterExit — it used to open in
+    /// the dismissal's completion, before the turn). A
+    /// fresh enter (a parity-serviced toggle) cancels the
+    /// request.
     var openBoardAfterExit = false
+    /// FIX-147: the close button was tapped on the
+    /// landscape page — the player first turns back to
+    /// portrait (the FIX-139 exit, unchanged) and closes at
+    /// the portrait rest (serviceMUAfterExit), so the cover
+    /// is never dismissed in landscape.
+    var afterExitClose = false
+    /// FIX-147 (R2, Finding 2): the after-exit exit has
+    /// been ISSUED (a toggle that turns to portrait has
+    /// run since the request), and when. A settle can only
+    /// count as a failed landing of that exit if its
+    /// transition began after this instant.
+    var afterExitExitIssued = false
+    var afterExitIssuedAt: CFTimeInterval = 0
+    /// FIX-147 (R2): the ONE retry, spent only by a settle
+    /// that landed on the landscape page although its
+    /// transition began after the exit was issued — a
+    /// landing that genuinely failed to reach portrait.
+    /// Nothing else (the dismissal completion included)
+    /// may spend it.
+    var afterExitRetried = false
+    /// FIX-147 (R2): a portrait settle found the hosting
+    /// still presented; the dismissal's completion runs
+    /// the waiting action — and only in that case.
+    var afterExitAwaitingHosting = false
+    /// FIX-147 (R2): the arm instant of the transition
+    /// that settled last (recorded at the settle, before
+    /// any toggle the settle services can arm another).
+    var lastSettledArmedAt: CFTimeInterval = 0
+    /// FIX-149: the transition coordinator whose
+    /// transition is being handled — a second delivery of
+    /// the same one (direct + forwarded) is ignored.
+    weak var activeTransitionCoordinator: AnyObject?
+    /// FIX-149 (REVIEW-149 gate, R2A-2): the coordinator
+    /// whose transition settled LAST on this surface. A
+    /// settle clears the active slot (so the record never
+    /// outlives its transition), but an immediately-
+    /// settling transition (the !started fallback) can
+    /// receive its second delivery AFTER that settle —
+    /// this record keeps such a re-delivery deduped.
+    weak var lastSettledCoordinator: AnyObject?
+    /// FIX-150: an enter decided from the portrait page
+    /// waits for the window's own turn to land before the
+    /// fullscreen controller is presented (see
+    /// presentMUFullscreenAtLandscapeRest). Set while that
+    /// presentation is owed; cleared when it is made, or
+    /// when the state it was owed to (isActive) is gone.
+    var hostingDeferred = false
+    /// FIX-147: the after-exit fallback's generation — a
+    /// one-shot guard per request (no timer, no repeat),
+    /// so a stale fallback from an earlier request never
+    /// acts on a newer one.
+    var afterExitGeneration = 0
+    /// FIX-144/147: the player view filled its host slot
+    /// at enter (frame == host bounds). The exit restore
+    /// then re-fills the slot from the host's CURRENT
+    /// bounds instead of replaying the enter-time frame,
+    /// which is the portrait size while the window is
+    /// still landscape.
+    var hostOriginalFilledHost = false
+    /// FIX-147 — the picture's rigid flight across a
+    /// rotation. `flightStartFrame` is the picture's
+    /// settled frame captured in viewWillTransition (nil =
+    /// no flight armed); `flightApplied` is set by the one
+    /// placeMUVideo call that turns it into a transform
+    /// flight (or consumes it without one), so later
+    /// in-flight passes never re-apply it.
+    var flightStartFrame: CGRect?
+    var flightApplied = false
+    /// The coordinator's duration / curve and the arm
+    /// instant, for the explicit-animation branch of
+    /// placeMUVideo (an in-flight pass outside any UIKit
+    /// animation block).
+    var flightDuration: TimeInterval = 0
+    var flightCurve: UIView.AnimationCurve = .easeInOut
+    var flightArmedAt: CFTimeInterval = 0
     let scrimTop = UIView()
     let scrimBottom = UIView()
     var chipButtons: [UIButton] = []
@@ -245,6 +323,23 @@ enum MUFullscreenState {
     /// teardown release and the successor adoption, so
     /// the two are order-independent.
     static weak var hostedController: LivePlayerViewController?
+    /// FIX-150 (REVIEW-150 gate fix, Lens A-2): the
+    /// transition coordinator of the turn currently in
+    /// flight on the (single) live MU surface, recorded
+    /// globally because a surface that never received
+    /// the turn — a successor born mid-turn — has no
+    /// in-flight flag of its own to consult, and its
+    /// layout + interface readings can both say
+    /// "landscape" while the turn's animation is still
+    /// running. Written by muWillTransition alongside
+    /// the per-surface slot; cleared, identity-checked,
+    /// by the active settle in finishMURotation (before
+    /// its torn guard, so even a torn surface's
+    /// completion releases it). Weak: if a completion
+    /// somehow never fires, the record dies with the
+    /// coordinator instead of wedging every later rest
+    /// test.
+    static weak var activeTurnCoordinator: AnyObject?
 }
 
 /// FIX-144 (Option A): the presented fullscreen
@@ -282,6 +377,85 @@ final class MUFullscreenViewController: UIViewController {
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .all }
     override var shouldAutorotate: Bool { false }
+
+    /// FIX-148: the presentation-time orientation target.
+    /// The enter's FIX-139 decision (muToggleFullscreen)
+    /// always locks `.landscape` rotating to
+    /// `.landscapeRight` — the toggle's target side is a
+    /// fixed choice, not a dynamic one — but that geometry
+    /// request is issued BEFORE this controller exists,
+    /// and with no preferred orientation the system's own
+    /// resolution at presentation time was unconstrained
+    /// by the VC itself. DIAG-147 measured the result on
+    /// device: enters landed in one frame, then the whole
+    /// interface swung ~80° toward portrait and back (2/2)
+    /// — a system re-evaluation exploiting the vacuum.
+    /// Declaring the same fixed target the lock requests
+    /// gives the presentation the app's own answer. This
+    /// does NOT narrow supportedInterfaceOrientations
+    /// (.all — the 1.45 veto law) and shouldAutorotate
+    /// stays false: the app-wide mask discipline still
+    /// carries the narrowing while hosted, and exits /
+    /// the close path never consult this property.
+    override var preferredInterfaceOrientationForPresentation: UIInterfaceOrientation {
+        .landscapeRight
+    }
+
+    /// FIX-148 (log) + FIX-149 (forward): this
+    /// controller's own transition delivery and
+    /// appearance size. DIAG-147 found the hosted
+    /// PLAYER VC never receives viewWillTransition on
+    /// an enter; whether the fsVC receives it — and at
+    /// what size / interface orientation the
+    /// presentation completes — is the enter mechanism's
+    /// missing evidence. Note the line pairs the TARGET
+    /// size with the PRE-transition interface
+    /// orientation (the scene has not turned yet at
+    /// callback time): read it as a from→to record.
+    ///
+    /// FIX-149: the delivery is also FORWARDED to the
+    /// hosted player surface. While its view is hosted
+    /// here, the surface's own controller is outside
+    /// the window's controller hierarchy (its parent,
+    /// the cover's SwiftUI host, was removed from the
+    /// window by this .fullScreen presentation), so
+    /// UIKit delivers the turn to THIS controller
+    /// only — and the enter turn ran with no rigid
+    /// flight, no in-flight state and no settle
+    /// (DIAG-147: zero flight lines on 5/5 enters).
+    /// This adds no animation and no animator: the
+    /// surface schedules its own alongside work on the
+    /// SAME system coordinator, exactly as on a direct
+    /// delivery. Forwarded only while the hosted view
+    /// is actually inside this controller's view.
+    override func viewWillTransition(to size: CGSize,
+                                     with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        DiagLog.log("player",
+                    "mu fsVC: viewWillTransition to "
+                    + "\(Int(size.width.rounded()))x\(Int(size.height.rounded())) "
+                    + "(target size) interfaceNow="
+                    + "\(view.window?.windowScene?.interfaceOrientation.rawValue ?? -1) "
+                    + "(pre-transition)")
+        // FIX-149 (REVIEW-149 gate Round 1, Lens A-3):
+        // never forward to a TORN surface — in the
+        // deferred-release window the record still names
+        // it, but its settle is neutered by design, so a
+        // forward there would only arm a dead player.
+        guard let hosted = MUFullscreenState.hostedController,
+              hosted.isViewLoaded, !hosted.isTorn,
+              hosted.view.superview === view else { return }
+        hosted.muHostedWillTransition(to: size, with: coordinator)
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        DiagLog.log("player",
+                    "mu fsVC: viewDidAppear bounds="
+                    + "\(Int(view.bounds.width.rounded()))x\(Int(view.bounds.height.rounded())) "
+                    + "interface=\(view.window?.windowScene?.interfaceOrientation.rawValue ?? -1)")
+    }
+
     override var prefersHomeIndicatorAutoHidden: Bool { true }
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 }
@@ -850,6 +1024,21 @@ extension LivePlayerViewController {
         if mu.landscape != isLandscape {
             mu.landscape = isLandscape
         }
+        // FIX-150: while an enter presentation is owed,
+        // every pass offers it to the service hop — never
+        // presented from inside the layout pass itself.
+        // The hop is scheduled on EVERY pass, not only on
+        // a pass that already sees the landscape rest: the
+        // interface can land after the last pass a turn
+        // produces, so a rest-gated trigger can starve
+        // (REVIEW-150 gate, Lens A-1). The service re-reads
+        // the full rest predicate and reschedules itself
+        // on a bounded retry.
+        if mu.hostingDeferred {
+            DispatchQueue.main.async { [weak self] in
+                self?.serviceMUDeferredHosting()
+            }
+        }
         if !mu.transitionInFlight {
             applyMUPresentation(mu, isLandscape: isLandscape)
         }
@@ -968,6 +1157,415 @@ extension LivePlayerViewController {
             + "\(Int(insets.bottom.rounded())),\(Int(insets.right.rounded()))"
     }
 
+    // MARK: - Rigid picture flight + turn clock (FIX-147)
+
+    /// FIX-147 — the turn clock's rate. For the duration of
+    /// an interface turn the window layer's animations run
+    /// this many times faster (CAMediaTiming `speed` on the
+    /// window layer, applied before the turn's animations
+    /// are created and restored exactly in the turn's
+    /// completion). 1 disables the clock entirely (the turn
+    /// is then the system's own, at its own duration).
+    ///
+    /// FIX-148: set to 1 — the clock stays OFF. It shipped
+    /// at 1.4 in FIX-147 on the theory that picture, chrome
+    /// and the window's own rotation share the one clock;
+    /// DIAG-147 measured that FALSE for the rotation. The
+    /// clock sped the picture flight (a window sublayer:
+    /// 0.300 s / 1.4 ≈ 0.214 s ≈ 6 frames) but NOT the
+    /// system-driven window rotation (~10 frames, the stock
+    /// 0.300 s ease), so mid-turn the scale ran up to +33
+    /// percentage points ahead of the rotation, with a
+    /// worst single-frame scale step of −16.3% — the clock
+    /// manufactured the desync it existed to prevent. With
+    /// the clock off, flight and rotation both run the one
+    /// stock coordinator animation. Do NOT re-enable by
+    /// raising this constant without new device evidence
+    /// that the rotation itself follows the window layer's
+    /// speed. (At 1 the disable is total: beginMUTurnClock
+    /// guards on `muTurnSpeed > 1`, MUTurnClock never
+    /// begins, and placeMUVideo's explicit branch reads
+    /// speed 1 from `isRunning == false`.)
+    static let muTurnSpeed: Float = 1
+
+    /// FIX-147: arm the picture's rigid flight for the
+    /// transition that is about to run — called from
+    /// viewWillTransition, before any in-flight layout pass,
+    /// with the picture at its settled frame.
+    func armMURigidFlight(duration: TimeInterval,
+                          curve: UIView.AnimationCurve,
+                          isTurn: Bool) {
+        guard let mu = muChrome else { return }
+        // A flight left over from a transition whose
+        // completion never came is retired first.
+        retireMURigidFlight()
+        mu.flightStartFrame = videoView.frame
+        mu.flightApplied = false
+        mu.flightDuration = duration
+        mu.flightCurve = curve
+        mu.flightArmedAt = CACurrentMediaTime()
+        DiagLog.log("player",
+                    "mu rigid flight: armed start=\(muFmtRect(videoView.frame)) "
+                    + "duration=\(String(format: "%.3f", duration))s "
+                    + "curve=\(curve.rawValue) turn=\(isTurn)")
+    }
+
+    /// FIX-147: clear the flight state at the settle. The
+    /// flight leaves the model at identity transform and
+    /// the final frame, so this is normally bookkeeping
+    /// only; a live transform here (a transition that
+    /// ended without its animation running out) is reset
+    /// to identity around the same centre and bounds, so
+    /// the settled page is exactly the plain layout's.
+    func retireMURigidFlight() {
+        guard let mu = muChrome else { return }
+        mu.flightStartFrame = nil
+        mu.flightApplied = false
+        if videoView.transform != .identity {
+            let center = videoView.center
+            let size = videoView.bounds.size
+            videoView.layer.removeAllAnimations()
+            videoView.transform = .identity
+            videoView.bounds = CGRect(origin: .zero, size: size)
+            videoView.center = center
+            DiagLog.log("player",
+                        "mu rigid flight: retired with a live transform — reset to identity")
+        }
+    }
+
+    /// FIX-147 — the ONE writer of the picture's frame
+    /// under MU (both page functions call it).
+    ///
+    /// At rest — and for any pass with no flight armed —
+    /// it is exactly `videoView.frame = target`.
+    ///
+    /// On the first pass of an armed flight it does NOT
+    /// animate the frame. The picture is the BACKING
+    /// AVPlayerLayer of videoView, and AVPlayerLayer lays its
+    /// picture out against the layer's MODEL bounds: an
+    /// animated bounds change moves the layer's box
+    /// smoothly but its picture lands on the final mapping
+    /// at the first commit (the convicted one-frame step).
+    /// So the box is set to its FINAL size immediately and
+    /// without animation (the picture is mapped once, for
+    /// the size it will keep), and the motion is carried by
+    /// a uniform scale transform on that same plain subview
+    /// instead — transforms are composited, the picture
+    /// never re-maps mid-flight:
+    ///   - start: centre = the settled picture's centre,
+    ///     scale k = start picture width / final picture
+    ///     width (the picture rects of the two boxes under
+    ///     the current gravity — both have the video's own
+    ///     aspect, so one uniform k maps one exactly onto
+    ///     the other: no visible change at t = 0);
+    ///   - end: centre = the final centre, scale 1, i.e. the
+    ///     plain final frame.
+    /// The end values are written inside the transition's
+    /// own animation (the alongside block's inherited
+    /// animation), so scale and position glide on the same
+    /// curve and clock as the window's rotation and the
+    /// chrome — one object, one motion. If the pass runs
+    /// outside any animation block, the same end values are
+    /// animated explicitly over the turn's remaining time on
+    /// the coordinator's curve.
+    ///
+    /// The flying object is videoView — a plain subview this
+    /// controller created and owns — never a view
+    /// controller's root view, and no transition animator
+    /// is involved.
+    func placeMUVideo(_ mu: MUChromeViews, _ target: CGRect) {
+        guard mu.transitionInFlight, let start = mu.flightStartFrame else {
+            videoView.frame = target
+            return
+        }
+        if mu.flightApplied {
+            // Flown already this turn: the model is the
+            // final frame, so an in-flight pass computing
+            // the same target is a no-op (the flight keeps
+            // running). A pass computing a DIFFERENT target
+            // is unexpected (the settle-delta has always
+            // been zero) — place it plainly and say so.
+            if videoView.transform == .identity, videoView.frame == target { return }
+            DiagLog.log("player",
+                        "mu rigid flight: in-flight target moved "
+                        + "\(muFmtRect(videoView.frame)) -> \(muFmtRect(target)) — placed plainly")
+            videoView.transform = .identity
+            videoView.frame = target
+            return
+        }
+        mu.flightApplied = true
+        guard start != target,
+              start.width > 0, start.height > 0,
+              target.width > 0, target.height > 0 else {
+            videoView.frame = target
+            return
+        }
+        let k = muRigidScale(from: start.size, to: target.size)
+        let startCenter = CGPoint(x: start.midX, y: start.midY)
+        let endCenter = CGPoint(x: target.midX, y: target.midY)
+        let inherited = UIView.inheritedAnimationDuration
+        UIView.performWithoutAnimation {
+            // The system's own frame animations on the
+            // picture (the autoresizing write the turn's
+            // root-bounds change makes before this pass)
+            // are replaced by the flight below.
+            videoView.layer.removeAllAnimations()
+            videoView.transform = .identity
+            videoView.bounds = CGRect(origin: .zero, size: target.size)
+            videoView.center = startCenter
+            videoView.transform = CGAffineTransform(scaleX: k, y: k)
+        }
+        if inherited > 0 {
+            videoView.center = endCenter
+            videoView.transform = .identity
+        } else {
+            let speed = Double(MUTurnClock.isRunning ? Self.muTurnSpeed : 1)
+            let elapsedLocal = (CACurrentMediaTime() - mu.flightArmedAt) * speed
+            let remaining = max(0.05, mu.flightDuration - elapsedLocal)
+            let curve = UIView.AnimationOptions(rawValue: UInt(mu.flightCurve.rawValue) << 16)
+            UIView.animate(withDuration: remaining, delay: 0,
+                           options: [curve, .allowUserInteraction]) {
+                self.videoView.center = endCenter
+                self.videoView.transform = .identity
+            }
+        }
+        DiagLog.log("player",
+                    "mu rigid flight: applied start=\(muFmtRect(start)) "
+                    + "end=\(muFmtRect(target)) "
+                    + "scale=\(String(format: "%.4f", k)) "
+                    + "anim=\(inherited > 0 ? "inherited \(String(format: "%.3f", inherited))s" : "explicit")")
+    }
+
+    /// FIX-147: the uniform scale that maps the FINAL box's
+    /// picture onto the START box's picture, for the
+    /// layer's current gravity: aspect-fit (the default)
+    /// and aspect-fill both map the video's own aspect into
+    /// the box, centred, so the two picture rects differ by
+    /// one uniform factor. Before the item reports its
+    /// presentation size there is no picture to map; the
+    /// box's own fit ratio is used (nothing visible moves).
+    private func muRigidScale(from start: CGSize, to end: CGSize) -> CGFloat {
+        let natural = player?.currentItem?.presentationSize ?? .zero
+        guard natural.width > 0, natural.height > 0 else {
+            return min(start.width / end.width, start.height / end.height)
+        }
+        let fill = videoView.playerLayer.videoGravity == .resizeAspectFill
+        func pictureWidth(_ box: CGSize) -> CGFloat {
+            let sx = box.width / natural.width
+            let sy = box.height / natural.height
+            return natural.width * (fill ? max(sx, sy) : min(sx, sy))
+        }
+        let endWidth = pictureWidth(end)
+        guard endWidth > 0 else { return 1 }
+        return pictureWidth(start) / endWidth
+    }
+
+    /// FIX-147: start the turn clock for this turn (see
+    /// muTurnSpeed and MUTurnClock).
+    func beginMUTurnClock() {
+        guard muChrome != nil, Self.muTurnSpeed > 1,
+              let layer = view.window?.layer else { return }
+        MUTurnClock.begin(layer: layer, rate: Self.muTurnSpeed,
+                          expectedDuration: muChrome?.flightDuration ?? 0)
+    }
+
+    /// FIX-147: end the turn clock — time-continuously
+    /// (MUTurnClock.end). Called first thing in the turn's
+    /// completion (the settle AND the refusal path both
+    /// run finishMURotation) and at teardown; the clock is
+    /// process-wide, so a superseded surface's turn is
+    /// ended by whichever surface settles or tears down
+    /// next, and by the clock's own one-shot guard.
+    func endMUTurnClock(reason: String = "settle") {
+        MUTurnClock.end(reason: reason)
+    }
+
+    // MARK: - After-exit actions: close / board (FIX-147)
+
+    /// FIX-147: the close button on the landscape page. The
+    /// player is turned back to portrait FIRST — through the
+    /// unchanged FIX-139 decision (muToggleFullscreen reads
+    /// the live layout, which says landscape, so it is an
+    /// exit: lock .all + portrait, then the hosting
+    /// dismissal) — and the close runs at the portrait rest
+    /// (serviceMUAfterExit). By the time the cover is
+    /// dismissed the window is already portrait, so every
+    /// later portrait request (the cover's onDismiss and the
+    /// route-change re-assert in ContentView) asks for the
+    /// orientation the window already has, which is inside
+    /// any supported set — collapsed mid-transition or not.
+    /// Returns true when the close was deferred; false means
+    /// close now (portrait page, nothing to turn).
+    func requestMUCloseAfterExit() -> Bool {
+        guard let mu = muChrome else { return false }
+        if mu.afterExitClose {
+            DiagLog.log("player", "close: already waiting for the portrait rest")
+            return true
+        }
+        if mu.transitionInFlight {
+            resetMUAfterExitBookkeeping(mu)
+            mu.afterExitClose = true
+            DiagLog.log("player",
+                        "close: tapped mid-turn — deciding at the next settle")
+            armMUAfterExitFallback()
+            return true
+        }
+        guard mu.landscape else { return false }
+        resetMUAfterExitBookkeeping(mu)
+        mu.afterExitClose = true
+        DiagLog.log("player",
+                    "close: tapped on the landscape page — turning to portrait first, "
+                    + "closing at the portrait rest")
+        issueMUAfterExitExit(mu, why: "close tap")
+        return true
+    }
+
+    private func resetMUAfterExitBookkeeping(_ mu: MUChromeViews) {
+        mu.afterExitExitIssued = false
+        mu.afterExitIssuedAt = 0
+        mu.afterExitRetried = false
+        mu.afterExitAwaitingHosting = false
+    }
+
+    /// FIX-147 (R2): run the unchanged FIX-139 toggle from
+    /// the landscape page (an exit) on behalf of a waiting
+    /// action, record that the exit is issued, and arm the
+    /// one-shot guard for it.
+    private func issueMUAfterExitExit(_ mu: MUChromeViews, why: String) {
+        mu.afterExitExitIssued = true
+        mu.afterExitIssuedAt = CACurrentMediaTime()
+        DiagLog.log("player", "after-exit: exit issued (\(why))")
+        muToggleFullscreen()
+        armMUAfterExitFallback()
+    }
+
+    /// FIX-147 (R2): service a waiting close / board
+    /// request at a SETTLE — called only from
+    /// finishMURotation, after the parity-queued toggle
+    /// (Finding 2: the hosting dismissal's completion no
+    /// longer calls this; see completeMUAfterExitAtHostingHome).
+    ///
+    ///   portrait settle — run the action, unless the
+    ///     settle itself serviced a toggle (that was an
+    ///     ENTER about to turn the window: wait), or the
+    ///     hosting is not home yet (mark it; the
+    ///     dismissal's completion finishes the job).
+    ///   landscape settle —
+    ///     a toggle serviced in this settle: from the
+    ///       landscape page that is an exit; it counts as
+    ///       the issued exit.
+    ///     no exit issued yet (a tap that landed mid-turn):
+    ///       issue it now — this is the first exit, not a
+    ///       retry.
+    ///     exit issued, and THIS settle's transition began
+    ///       after it: the exit's landing failed to reach
+    ///       portrait — spend the one retry.
+    ///     exit issued, this transition began before it:
+    ///       the exit's own turn has not landed yet — wait.
+    func serviceMUAfterExit(servicedToggleThisSettle: Bool) {
+        guard let mu = muChrome, !isTorn,
+              mu.afterExitClose || mu.openBoardAfterExit,
+              !mu.transitionInFlight else { return }
+        if !mu.landscape {
+            if servicedToggleThisSettle { return }
+            guard MUFullscreenState.presentedController == nil else {
+                mu.afterExitAwaitingHosting = true
+                DiagLog.log("player",
+                            "after-exit: portrait settle — waiting for the hosting to be home")
+                return
+            }
+            runMUAfterExitActions(reason: "portrait rest")
+            return
+        }
+        if servicedToggleThisSettle {
+            mu.afterExitExitIssued = true
+            mu.afterExitIssuedAt = CACurrentMediaTime()
+            armMUAfterExitFallback()
+            return
+        }
+        if !mu.afterExitExitIssued {
+            issueMUAfterExitExit(mu, why: "landscape settle after a mid-turn request")
+            return
+        }
+        if mu.lastSettledArmedAt > mu.afterExitIssuedAt {
+            // C-R2-1: the retry covers BOTH waiting actions
+            // — a failed exit landing is the same event
+            // whether a close or the board is waiting.
+            if !mu.afterExitRetried {
+                mu.afterExitRetried = true
+                DiagLog.log("player",
+                            "after-exit: the exit's landing settled on the landscape page "
+                            + "— the one retry (close=\(mu.afterExitClose) "
+                            + "board=\(mu.openBoardAfterExit))")
+                issueMUAfterExitExit(mu, why: "retry")
+            }
+            return
+        }
+        DiagLog.log("player",
+                    "after-exit: landscape settle of a turn that began before the exit "
+                    + "— waiting for the exit's own turn")
+    }
+
+    /// FIX-147 (R2, Finding 2): the hosting dismissal's
+    /// completion. It never decides, never issues an exit
+    /// and never spends the retry: it only finishes an
+    /// action a PORTRAIT settle already approved and parked
+    /// for want of the hosting (afterExitAwaitingHosting).
+    func completeMUAfterExitAtHostingHome() {
+        guard let mu = muChrome, !isTorn, mu.afterExitAwaitingHosting,
+              mu.afterExitClose || mu.openBoardAfterExit,
+              !mu.transitionInFlight, !mu.landscape,
+              MUFullscreenState.presentedController == nil else { return }
+        runMUAfterExitActions(reason: "portrait rest (hosting home)")
+    }
+
+    private func runMUAfterExitActions(reason: String) {
+        guard let mu = muChrome else { return }
+        let close = mu.afterExitClose
+        let board = mu.openBoardAfterExit
+        mu.afterExitClose = false
+        mu.openBoardAfterExit = false
+        resetMUAfterExitBookkeeping(mu)
+        mu.afterExitGeneration += 1
+        let live = view.window?.windowScene?.interfaceOrientation
+        if close {
+            DiagLog.log("player",
+                        "close: closing at the \(reason) — interface=\(live?.rawValue ?? -1)")
+            onClose?()
+            return
+        }
+        if board {
+            DiagLog.log("player",
+                        "board: opening after exit at the \(reason) — interface=\(live?.rawValue ?? -1)")
+            onSourceSwitch?()
+            showControls()
+        }
+    }
+
+    /// FIX-147: the one-shot guard behind a waiting close /
+    /// board request — if no portrait turn has arrived 1 s
+    /// after the exit was requested (a rejected geometry
+    /// request), the action runs anyway rather than leave
+    /// the viewer stuck, and the log says so. One shot per
+    /// request (generation-checked), never repeating, and
+    /// only on these two user-action paths.
+    func armMUAfterExitFallback() {
+        guard let mu = muChrome else { return }
+        mu.afterExitGeneration += 1
+        let generation = mu.afterExitGeneration
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard let self, let mu = self.muChrome, !self.isTorn,
+                  mu.afterExitGeneration == generation,
+                  mu.afterExitClose || mu.openBoardAfterExit,
+                  !mu.transitionInFlight else { return }
+            DiagLog.log("player",
+                        "after-exit: no portrait turn within 1 s "
+                        + "(layoutLandscape=\(mu.landscape)) — running the action anyway")
+            self.runMUAfterExitActions(reason: "1 s fallback")
+        }
+    }
+
     private func layoutMUPortrait(_ mu: MUChromeViews, bounds: CGRect, safe: UIEdgeInsets) {
         // FIX-143: GEOMETRY ONLY — the scrim/footer
         // visibility and the header fonts this function
@@ -1024,7 +1622,7 @@ extension LivePlayerViewController {
                 gapScale = max(0.35, (lowerGaps - remaining) / lowerGaps)
             }
         }
-        videoView.frame = CGRect(x: 0, y: videoY, width: w, height: videoH)
+        placeMUVideo(mu, CGRect(x: 0, y: videoY, width: w, height: videoH))
         layoutTransport(mu, centre: CGPoint(x: w / 2, y: videoY + videoH / 2),
                         playSize: 64, sideSize: 44, gap: 32)
 
@@ -1065,7 +1663,7 @@ extension LivePlayerViewController {
         let insetX = safe.left + 12
         let contentW = w - insetX * 2
 
-        videoView.frame = bounds
+        placeMUVideo(mu, bounds)
         mu.scrimTop.frame = CGRect(x: 0, y: 0, width: w, height: 110)
         mu.scrimBottom.frame = CGRect(x: 0, y: h - 170, width: w, height: 170)
         for scrim in [mu.scrimTop, mu.scrimBottom] {
@@ -1251,13 +1849,26 @@ extension LivePlayerViewController {
         // is up it would stack UNDER it (presentation
         // stacking follows the view-controller tree, and
         // the cover sits below the presented controller).
-        // Exit fullscreen first; the dismissal's completion
-        // opens the board once the player view is home.
+        // Exit fullscreen first; the board opens at the
+        // portrait rest once the player view is home
+        // (FIX-147, serviceMUAfterExit).
         // Mid-flight taps ride the parity queue like any
         // toggle (see openBoardAfterExit on MUChromeViews).
-        if MUFullscreenState.presentedController != nil, let mu = muChrome {
+        if let mu = muChrome,
+           MUFullscreenState.presentedController != nil || mu.hostingDeferred {
+            // FIX-150 (REVIEW-150 gate, Lens A-3): a board
+            // tap while an enter presentation is still owed
+            // takes this same exit-first path — during the
+            // deferred window presentedController is nil,
+            // and without this the tap would open the board
+            // immediately over the still-turning surface, an
+            // ordering the shipped code could not produce.
             mu.openBoardAfterExit = true
-            muToggleFullscreen()
+            // FIX-147: the board now opens at the portrait
+            // rest (serviceMUAfterExit), with the same 1 s
+            // one-shot guard as the close.
+            if !mu.afterExitClose { resetMUAfterExitBookkeeping(mu) }
+            issueMUAfterExitExit(mu, why: "board tap")
             return
         }
         onSourceSwitch?()
@@ -1405,12 +2016,144 @@ extension LivePlayerViewController {
     func syncMUFullscreenHosting() {
         guard isMUChrome, let mu = muChrome else { return }
         if MUFullscreenState.isActive {
-            guard MUFullscreenState.presentedController == nil else { return }
-            beginMUFullscreenPresentation(mu)
+            guard MUFullscreenState.presentedController == nil else {
+                mu.hostingDeferred = false
+                return
+            }
+            presentMUFullscreenAtLandscapeRest(mu, why: "toggle")
         } else {
+            if mu.hostingDeferred {
+                mu.hostingDeferred = false
+                DiagLog.log("player",
+                            "mu fullscreen hosting: deferred presentation cancelled (exit)")
+            }
             guard MUFullscreenState.presentedController != nil else { return }
             beginMUFullscreenDismissal(mu)
         }
+    }
+
+    /// FIX-150: "landscape rest" for the deferred enter
+    /// presentation — the layout is on the landscape page,
+    /// no transition is in flight on this surface, the
+    /// scene's interface orientation has itself landed on
+    /// landscape, AND no turn is in flight anywhere in
+    /// the window (the shared MUFullscreenState record).
+    /// The third condition is the port's hardening of the
+    /// original predicate (layout + flag only):
+    /// DEVICE-149 showed the window's bounds reach
+    /// landscape size while the interface is still
+    /// portrait (interface=1 at the present completion),
+    /// so layout alone cannot tell mid-turn from rest.
+    /// The fourth condition (REVIEW-150 gate, Lens A-2)
+    /// covers the complementary case: a successor
+    /// surface born mid-turn (an in-place source swap
+    /// during the deferred window) carries no in-flight
+    /// flag of its own, and once the geometry update is
+    /// granted its layout AND interface readings both say
+    /// landscape while the turn's animation is still
+    /// running — only the shared record still says a
+    /// turn is in flight. With no window to consult, the
+    /// layout reading stands alone.
+    func muAtLandscapeRest(_ mu: MUChromeViews) -> Bool {
+        guard mu.landscape, !mu.transitionInFlight,
+              MUFullscreenState.activeTurnCoordinator == nil
+        else { return false }
+        guard let orientation = view.window?.windowScene?
+            .interfaceOrientation else { return true }
+        return orientation.isLandscape
+    }
+
+    /// FIX-150 — ENTER ORDER: turn first, then host.
+    ///
+    /// The shipped order presented the fullscreen
+    /// controller in the same main-thread turn as the
+    /// FIX-139 geometry request. The scene's landscape
+    /// geometry then landed while that .fullScreen
+    /// presentation was still in progress (DEVICE-149: the
+    /// first and only layout, viewDidAppear and the present
+    /// completion all at +0.41 s, the window already 956x440
+    /// with interface=1). No coordinated rotation ran — no
+    /// viewWillTransition anywhere — so the canvas cut, and
+    /// the interface orientation caught up afterwards with
+    /// no size change: the ~84° swing.
+    ///
+    /// Now an enter decided while the page is still
+    /// portrait (or while a turn is in flight) presents
+    /// nothing yet. The geometry request is judged against
+    /// the cover's host — the topmost controller, exactly as
+    /// on every exit — so the window runs its ordinary
+    /// coordinated turn, delivered to this surface directly,
+    /// and the shipped rigid flight carries the picture
+    /// (FIX-147). At the landscape REST the presentation is
+    /// made (serviceMUDeferredHosting): the window is
+    /// already landscapeRight, the app mask .landscape, so
+    /// presenting changes no orientation — the view moves
+    /// into a container of the same size at the same place.
+    /// At a landscape rest it presents immediately, as
+    /// before.
+    func presentMUFullscreenAtLandscapeRest(_ mu: MUChromeViews, why: String) {
+        if !muAtLandscapeRest(mu) {
+            if !mu.hostingDeferred {
+                DiagLog.log("player",
+                            "mu fullscreen hosting: deferred to the landscape rest (\(why)) "
+                            + "layoutLandscape=\(mu.landscape) inFlight=\(mu.transitionInFlight)")
+            }
+            mu.hostingDeferred = true
+            return
+        }
+        mu.hostingDeferred = false
+        beginMUFullscreenPresentation(mu)
+    }
+
+    /// FIX-150: make the owed presentation once this
+    /// surface is at a landscape rest. Scheduled (one hop
+    /// on the main queue, never from inside a layout pass)
+    /// by layoutMUChrome on every pass while the
+    /// presentation is owed — the enter's settle pass is
+    /// one. Idempotent: every guard is re-read here, so
+    /// several scheduled hops present at most once, and
+    /// an exit / teardown / close serviced in the
+    /// meantime leaves nothing to do.
+    func serviceMUDeferredHosting() {
+        serviceMUDeferredHosting(attempt: 0)
+    }
+
+    /// FIX-150 (REVIEW-150 gate fix, Lens A-1): the
+    /// not-at-rest case re-examines itself on a bounded
+    /// retry instead of depending on a further layout
+    /// pass: the interface orientation can land after
+    /// the last pass a turn produces (DEVICE-149's
+    /// bounds/interface split), and a successor surface
+    /// has no settle pass of its own at all. The retry
+    /// is bounded (40 × 50 ms ≈ 2 s — several whole
+    /// turns) and every hop re-reads the same guards, so
+    /// a cancellation, a teardown or the presentation
+    /// itself stops every chain; the rejected-turn case
+    /// (never at rest) simply lets the chain expire,
+    /// leaving the flag set exactly as before.
+    private func serviceMUDeferredHosting(attempt: Int) {
+        guard isMUChrome, let mu = muChrome, mu.hostingDeferred, !isTorn else { return }
+        guard MUFullscreenState.isActive else {
+            mu.hostingDeferred = false
+            return
+        }
+        guard MUFullscreenState.presentedController == nil else {
+            mu.hostingDeferred = false
+            return
+        }
+        guard muAtLandscapeRest(mu) else {
+            if attempt < 40 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                    self?.serviceMUDeferredHosting(attempt: attempt + 1)
+                }
+            }
+            return
+        }
+        DiagLog.log("player",
+                    "mu fullscreen hosting: landscape rest reached — presenting "
+                    + "interface=\(view.window?.windowScene?.interfaceOrientation.rawValue ?? -1)")
+        mu.hostingDeferred = false
+        beginMUFullscreenPresentation(mu)
     }
 
     /// The presenter for the fullscreen controller: this
@@ -1446,6 +2189,7 @@ extension LivePlayerViewController {
         mu.hostOriginalIndex = host.subviews.firstIndex(of: view) ?? host.subviews.count
         mu.hostOriginalFrame = view.frame
         mu.hostOriginalAutoresizingMask = view.autoresizingMask
+        mu.hostOriginalFilledHost = view.frame == host.bounds
         // A fresh enter cancels a board request left over
         // from an earlier exit path (the viewer's latest
         // act was this toggle).
@@ -1485,6 +2229,16 @@ extension LivePlayerViewController {
             // it instead of acting for a dead surface.
             if mu.releasePendingAfterFlight {
                 mu.releasePendingAfterFlight = false
+                // FIX-148 (log-only): the completion
+                // anchor also fires on this path — the
+                // window/interface snapshot at completion
+                // time, taken from the fsVC before the
+                // deferred release dismisses it.
+                DiagLog.log("player",
+                            "mu fullscreen hosting: present completed "
+                            + "(teardown deferred) "
+                            + "window=\(self.muFmtRect(fsVC.view.window?.frame ?? .zero)) "
+                            + "interface=\(fsVC.view.window?.windowScene?.interfaceOrientation.rawValue ?? -1)")
                 self.releaseMUFullscreenHostingForTeardown()
                 return
             }
@@ -1497,11 +2251,28 @@ extension LivePlayerViewController {
                             "mu fullscreen hosting: present completion "
                             + "on a superseded surface — hosting already "
                             + "with the successor")
+                // FIX-148 (log-only): the completion
+                // anchor also fires on this path — the
+                // snapshot is the fsVC's (the live
+                // presentation), not the dead surface's.
+                DiagLog.log("player",
+                            "mu fullscreen hosting: present completed "
+                            + "(superseded surface) "
+                            + "window=\(self.muFmtRect(fsVC.view.window?.frame ?? .zero)) "
+                            + "interface=\(fsVC.view.window?.windowScene?.interfaceOrientation.rawValue ?? -1)")
                 return
             }
             // FIX-145: no settle here — the turn belongs
             // to the window's coordinator, whose completion
             // (finishMURotation) settles it, as in 1.43.
+            // FIX-148 (log-only): record the window's size
+            // and interface orientation at the instant the
+            // presentation completes — the enter path's
+            // missing anchor (DIAG-147 §4.1).
+            DiagLog.log("player",
+                        "mu fullscreen hosting: present completed "
+                        + "window=\(self.muFmtRect(self.view.window?.frame ?? .zero)) "
+                        + "interface=\(self.view.window?.windowScene?.interfaceOrientation.rawValue ?? -1)")
         }
         // FIX-144 gate Round 1 (B-2): present() can be
         // refused (the presenter is already presenting
@@ -1528,9 +2299,15 @@ extension LivePlayerViewController {
             view.frame = mu.hostOriginalFrame
             view.autoresizingMask = mu.hostOriginalAutoresizingMask
             mu.hostingTransitionInFlight = false
+            // FIX-148: the REFUSED line also carries the
+            // window/interface snapshot (the completion
+            // never runs on a refusal, so this line is the
+            // path's only completion-side anchor).
             DiagLog.log("player",
                         "mu fullscreen hosting: present REFUSED — "
-                        + "enter rolled back to the host slot")
+                        + "enter rolled back to the host slot "
+                        + "window=\(muFmtRect(view.window?.frame ?? .zero)) "
+                        + "interface=\(view.window?.windowScene?.interfaceOrientation.rawValue ?? -1)")
         }
     }
 
@@ -1584,14 +2361,30 @@ extension LivePlayerViewController {
                 let index = min(mu?.hostOriginalIndex ?? host.subviews.count,
                                 host.subviews.count)
                 host.insertSubview(self.view, at: index)
-                self.view.frame = mu?.hostOriginalFrame ?? self.view.frame
+                // FIX-147: a view that filled its slot at
+                // enter re-fills it from the host's CURRENT
+                // bounds. The enter-time frame is the
+                // portrait size, and this completion lands
+                // before the turn back, while the window —
+                // and the host — are still landscape.
+                if mu?.hostOriginalFilledHost == true {
+                    self.view.frame = host.bounds
+                } else {
+                    self.view.frame = mu?.hostOriginalFrame ?? self.view.frame
+                }
                 self.view.autoresizingMask = mu?.hostOriginalAutoresizingMask ?? []
+                DiagLog.log("player",
+                            "mu fullscreen hosting: restored home at "
+                            + "\(self.muFmtRect(self.view.frame)) "
+                            + "(turn in flight=\(mu?.transitionInFlight ?? false))")
             }
-            if let mu, mu.openBoardAfterExit {
-                mu.openBoardAfterExit = false
-                self.onSourceSwitch?()
-                self.showControls()
-            }
+            // FIX-147 (R2, Finding 2): a waiting board (or
+            // close) request is decided at the turn's SETTLE,
+            // never here — this completion normally lands
+            // before the turn back has even started. It only
+            // finishes an action a portrait settle already
+            // approved and parked for the hosting.
+            self.completeMUAfterExitAtHostingHome()
         }
     }
 
@@ -1617,6 +2410,11 @@ extension LivePlayerViewController {
         guard isMUChrome, let mu = muChrome else { return }
         guard MUFullscreenState.isActive,
               MUFullscreenState.hostedController !== self else { return }
+        // FIX-149 (REVIEW-149 gate Round 1, Lens A-2):
+        // the outgoing hosted surface, captured before
+        // the re-point below — the in-flight transition
+        // transfer at the end of this function reads it.
+        let predecessor = MUFullscreenState.hostedController
         // FIX-144 gate Round 1 (B-4): teardown-before-
         // adopt ordering — the previous surface's
         // teardown release already retired the
@@ -1630,7 +2428,10 @@ extension LivePlayerViewController {
             DiagLog.log("player",
                         "mu fullscreen hosting: successor found no "
                         + "presentation up — re-presenting")
-            beginMUFullscreenPresentation(mu)
+            // FIX-150: through the same enter-order rule —
+            // a successor born mid-turn (or still portrait)
+            // presents at its landscape rest, not mid-turn.
+            presentMUFullscreenAtLandscapeRest(mu, why: "successor")
             return
         }
         guard let host = view.superview, host !== fsVC.view else { return }
@@ -1646,13 +2447,97 @@ extension LivePlayerViewController {
         mu.hostOriginalIndex = host.subviews.firstIndex(of: view) ?? host.subviews.count
         mu.hostOriginalFrame = view.frame
         mu.hostOriginalAutoresizingMask = view.autoresizingMask
+        mu.hostOriginalFilledHost = view.frame == host.bounds
         view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         fsVC.view.addSubview(view)
         view.frame = fsVC.view.bounds
         MUFullscreenState.hostedController = self
+        // FIX-148: the line also records the adopted
+        // view's frame and the live interface orientation
+        // at adopt time (log-only; DIAG-147 §4.1 — the
+        // enter/adoption path's orientation evidence).
         DiagLog.log("player",
                     "mu fullscreen hosting: adopted by source "
-                    + "#\(sourceIndex) (in-place swap under the presentation)")
+                    + "#\(sourceIndex) (in-place swap under the presentation) "
+                    + "frame=\(muFmtRect(view.frame)) "
+                    + "interface=\(view.window?.windowScene?.interfaceOrientation.rawValue ?? -1)")
+        // FIX-149 (REVIEW-149 gate Round 1, Lens A-2;
+        // completed by the restarted round's R2A-1/R2A-3):
+        // if the predecessor was MID-TURN when the swap
+        // landed, MOVE its in-flight transition to this
+        // surface — the turn AND its cargo:
+        //   * the flag + the dedupe slot (this surface's
+        //     toggles queue and its presentation defers
+        //     for the remainder, like any in-flight
+        //     surface);
+        //   * the turn's arm instant (the settle stamps
+        //     it as lastSettledArmedAt — the after-exit
+        //     retry predicate reads it against the
+        //     inherited issued-at);
+        //   * the queued parity toggle and any waiting
+        //     close / board request with its bookkeeping
+        //     (issued / issued-at / retried / awaiting-
+        //     hosting) — work queued on the predecessor
+        //     must not die with its bag.
+        // The predecessor's copies are CLEARED as they
+        // are taken (a move, not a copy): its own
+        // completion, if it still fires, fails the
+        // identity guard and services nothing, and its
+        // armed fallback finds no request bit. A waiting
+        // request re-arms the 1 s fallback on THIS
+        // surface (the predecessor's fallback is guarded
+        // by its torn state and its now-cleared bits).
+        // This surface registers its OWN settle on the
+        // same coordinator — the predecessor's completion
+        // is [weak self] and may land on a torn bag or
+        // never land at all. The rigid FLIGHT is not
+        // inherited: this view was born at the adoption
+        // cut above, so placeMUVideo places it plainly
+        // for the remainder (its flight branch needs a
+        // start frame armed by a delivery on THIS
+        // surface). If the predecessor's turn already
+        // ended, its flag is down and nothing transfers —
+        // the surface is simply at rest.
+        if let prevMu = predecessor?.muChrome,
+           prevMu.transitionInFlight,
+           let coordinator = prevMu.activeTransitionCoordinator
+                as? UIViewControllerTransitionCoordinator {
+            mu.transitionInFlight = true
+            mu.activeTransitionCoordinator = coordinator as AnyObject
+            mu.flightArmedAt = prevMu.flightArmedAt
+            mu.pendingToggle = prevMu.pendingToggle
+            mu.afterExitClose = prevMu.afterExitClose
+            mu.openBoardAfterExit = prevMu.openBoardAfterExit
+            mu.afterExitAwaitingHosting = prevMu.afterExitAwaitingHosting
+            mu.afterExitExitIssued = prevMu.afterExitExitIssued
+            mu.afterExitIssuedAt = prevMu.afterExitIssuedAt
+            mu.afterExitRetried = prevMu.afterExitRetried
+            let inheritedRequest = mu.afterExitClose || mu.openBoardAfterExit
+            prevMu.transitionInFlight = false
+            prevMu.activeTransitionCoordinator = nil
+            prevMu.pendingToggle = false
+            prevMu.afterExitClose = false
+            prevMu.openBoardAfterExit = false
+            resetMUAfterExitBookkeeping(prevMu)
+            DiagLog.log("player",
+                        "mu fullscreen hosting: in-flight transition "
+                        + "inherited by source #\(sourceIndex) "
+                        + "(settle re-registered on the same coordinator; "
+                        + "toggle=\(mu.pendingToggle) "
+                        + "close=\(mu.afterExitClose) "
+                        + "board=\(mu.openBoardAfterExit))")
+            if inheritedRequest {
+                armMUAfterExitFallback()
+            }
+            let started = coordinator.animate(alongsideTransition: { [weak self] _ in
+                self?.view.layoutIfNeeded()
+            }, completion: { [weak self] _ in
+                self?.finishMURotation(for: coordinator)
+            })
+            if !started {
+                finishMURotation(for: coordinator)
+            }
+        }
     }
 
     /// FIX-144: teardown of the HOSTED surface with no
@@ -1849,5 +2734,78 @@ extension LivePlayerViewController {
 extension LivePlayerViewController: UIPopoverPresentationControllerDelegate {
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
         showControls()
+    }
+}
+
+// MARK: - FIX-147 turn clock
+
+/// FIX-147 (R2, Finding 1) — the turn clock, process-wide
+/// (one window turns at a time; any surface can end it).
+///
+/// CONTINUITY INVARIANT: the window layer's local time is
+/// a continuous function of media time at every switch.
+/// Local time is t_local = (t − beginTime) · speed +
+/// timeOffset, so each switch (on AND off) is made the same
+/// way, at one instant `now`:
+///     timeOffset ← local time at `now` (convertTime)
+///     beginTime  ← now
+///     speed      ← the new rate
+/// which makes t_local(now) identical before and after the
+/// write: nothing running on the window jumps, forwards or
+/// backwards. The pre-turn beginTime / timeOffset are NOT
+/// written back — after a 1.4× turn of T seconds the
+/// window's local time correctly leads its pre-turn
+/// mapping by 0.4·T, and replaying the old values would
+/// step it back by exactly that (the R1 defect). Only the
+/// RATE is restored exactly.
+///
+/// Every way out of a turn goes through end(): the settle
+/// and the refusal path (both run finishMURotation), the
+/// player's teardown, a superseded surface (the clock is
+/// not owned by a surface — the successor's settle or
+/// teardown ends it), and, as the last guard, one one-shot
+/// check per turn at 2× the expected duration + 0.5 s
+/// (generation-checked; never repeating).
+@MainActor
+enum MUTurnClock {
+    private static weak var layer: CALayer?
+    private static var savedSpeed: Float = 1
+    private static var generation = 0
+
+    static var isRunning: Bool { layer != nil }
+
+    static func begin(layer target: CALayer, rate: Float,
+                      expectedDuration: TimeInterval) {
+        guard layer == nil else { return }
+        savedSpeed = target.speed
+        switchRate(target, to: savedSpeed * rate)
+        layer = target
+        generation += 1
+        let mine = generation
+        DiagLog.log("player", "mu turn clock: on ×\(rate)")
+        let guardDelay = max(0.6, expectedDuration * 2 + 0.5)
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(guardDelay))
+            guard generation == mine, layer != nil else { return }
+            end(reason: "guard — no settle within \(String(format: "%.2f", guardDelay))s")
+        }
+    }
+
+    static func end(reason: String) {
+        guard let target = layer else { return }
+        layer = nil
+        generation += 1
+        switchRate(target, to: savedSpeed)
+        DiagLog.log("player", "mu turn clock: off (\(reason))")
+    }
+
+    /// The one time-continuous rate switch (see the
+    /// invariant above).
+    private static func switchRate(_ target: CALayer, to speed: Float) {
+        let now = CACurrentMediaTime()
+        let local = target.convertTime(now, from: nil)
+        target.timeOffset = local
+        target.beginTime = now
+        target.speed = speed
     }
 }
