@@ -75,52 +75,35 @@ enum Crests {
     }
 
     /// Logos learned from the state feeds themselves (DB-02,
-    /// 2026-11-19). The static map is a name list somebody must
-    /// maintain, and it silently ages: MLS was missing outright, so
-    /// a fixture ESPN had already matched — score, minute, scorers
-    /// all on the board — still rendered two empty shields because
-    /// the card looks crests up by the PLAYLIST's spelling while
-    /// the feed's own logo for that very team was decoded nowhere.
-    /// ESPN carries `team.logo` and FotMob's teamlogo resource is
-    /// keyed by the feed's team id, so every fetched state now
-    /// registers its two logos here. The registry key is computed
-    /// INSIDE this file (learnedKey: FixtureGrouping.normalizedTeam)
-    /// — this file is compiled by BOTH app targets, while the
-    /// state layer's matching type lives in MatchStateStore.swift,
-    /// which only the iOS target compiles; the first cut of this
-    /// registry keyed itself with that type's canonical key and
-    /// would have reddened the tvOS build (CB-2,
-    /// REVIEW-125-LOOP1).
-    /// normalizedTeam is the grouping layer's own reduction —
-    /// norm, filler drop (incl. "clb"), state-suffix strip — and
-    /// it lands the feed spelling ("Orlando City SC",
-    /// "FC Cincinnati") and the playlist spelling ("Orlando
-    /// City", "CLB Cincinnati") on the same keys ("orlando city",
-    /// "cincinnati"); it deliberately does less than the state
-    /// layer's canonical key (no alias tables), which is fine for
-    /// a badge cache whose writers and readers are these same two
-    /// spellings. Same lock box as the static map: states are
-    /// built off the main actor while cards read from wherever
-    /// they render. Women-marked names stay out on purpose: the
-    /// grouping key does not strip the marker into a separate
-    /// namespace the way the static map's "… women" keys do, so a
-    /// women's badge could collide with the men's team of the
-    /// same base name — the static map carries those.
+    /// ported to tvOS in 1.4.5 with the FIX-127 architecture). The
+    /// static map is a name list somebody must maintain, and it
+    /// silently ages: a fixture ESPN had already matched — score,
+    /// minute, scorers all on the board — still rendered two
+    /// empty shields because the card looks crests up by the
+    /// PLAYLIST's spelling while the feed's own logo for that very
+    /// team was decoded nowhere. ESPN carries `team.logo` and
+    /// FotMob's teamlogo resource is keyed by the feed's team id,
+    /// so every fetched state now registers its two logos here.
     ///
-    /// FIX-127 (2026-11-20) supersedes the key choice above: the
-    /// grouping reduction still split exactly where the feeds and
-    /// the playlist disagree — FotMob registered "Al-Ahli Jeddah"
-    /// under "al ahli jeddah" while the card's side read "Al Ahli
-    /// SC" → "al ahli", and "Krylya Sovetov Samara" registered
-    /// under a key the "Krylya Sovetov" card never produced, so
-    /// both badges rendered as empty shields beside a bound,
-    /// scored state. The registry key is now the ONE shared
-    /// canonical key (TeamNameNorm.canonicalKey) — the same key
-    /// the state layer binds by — and TeamNameNorm.swift is
-    /// compiled by BOTH app targets, so the CB-2 constraint is
-    /// satisfied by construction rather than by replication (the
-    /// replicated women-marker set that used to live here is
-    /// gone; TeamNameNorm.hasWomenMarker is the one test).
+    /// The registry key is the ONE shared canonical key
+    /// (TeamNameNorm.canonicalKey) — the same key the state layer
+    /// binds by. The pre-1.4.5 tvOS shape had no registry at all,
+    /// and the iOS registry's first cut keyed itself with the
+    /// grouping reduction, which still split exactly where the
+    /// feeds and the playlist disagree: FotMob registered
+    /// "Al-Ahli Jeddah" under "al ahli jeddah" while the card's
+    /// side read "Al Ahli SC" → "al ahli", and "Krylya Sovetov
+    /// Samara" registered under a key the "Krylya Sovetov" card
+    /// never produced, so both badges rendered as empty shields
+    /// beside a bound, scored state (DB-08). TeamNameNorm.swift
+    /// is compiled into this same target, so the shared key is
+    /// satisfied by construction. Same lock box as the static
+    /// map: states are built off the main actor while cards read
+    /// from wherever they render. Women-marked names stay out on
+    /// purpose: the canonical key does not strip the marker into
+    /// a separate namespace the way the static map's "… women"
+    /// keys do, so a women's badge could collide with the men's
+    /// team of the same base name — the static map carries those.
     private static let learnedBox = MapBox([:])
 
     private static func learnedHasWomenMarker(_ name: String) -> Bool {
@@ -224,8 +207,7 @@ enum Crests {
         // 404, and CrestImg has no fallback once it holds a URL),
         // so a learned logo may only fill a gap the map leaves,
         // never cover a badge the map already carries. DB-02's
-        // goal still holds: teams the map misses entirely
-        // (Orlando City before the MLS pack, Pr San Juan) get
+        // goal still holds: teams the map misses entirely get
         // their feed logo from the registry below.
         for key in candidateKeys(forTeam: name) {
             if let s = map[key] {
@@ -271,11 +253,12 @@ enum Crests {
                 keys.append(variant)
             }
         }
-        // FIX-127: the shared module's keys ride the chain too —
-        // a map entry written under a feed spelling the chain
-        // above cannot reach ("krylya sovetov" for a "Krylia
-        // Sovetov" listing, the alias-resolved national names)
-        // is found through the same key the other layers use.
+        // 1.4.5 (FIX-127 port): the shared module's keys ride the
+        // chain too — a map entry written under a feed spelling
+        // the chain above cannot reach ("krylya sovetov" for a
+        // "Krylia Sovetov" listing, the alias-resolved national
+        // names) is found through the same key the other layers
+        // use.
         let groupKey = TeamNameNorm.groupKey(forTeam: name)
         let canonicalKey = TeamNameNorm.canonicalKey(forTeam: name)
         for variant in [groupKey, canonicalKey,
@@ -435,7 +418,8 @@ enum MatchTitle {
 ///
 /// - Pair key: the two team names of the cleaned title, each
 ///   normalised by the ONE shared module (TeamNameNorm.groupKey
-///   — FIX-127), then sorted — team order never matters.
+///   — the FIX-127 architecture, ported to tvOS in 1.4.5), then
+///   sorted — team order never matters.
 /// - Two stamped listings with the same pair key are one fixture
 ///   when their stamps name the same calendar date (the dd/mm as
 ///   written, read back from the parsed instant in ICT) and their
@@ -463,21 +447,21 @@ enum FixtureGrouping {
         let members: [Channel]
     }
 
-    /// FIX-127 (2026-11-20): this layer's private tables are GONE
-    /// — the filler set (incl. "clb", DB-04 2026-11-19: "CLB
-    /// Cincinnati" beside "FC Cincinnati", 36 measured listings)
-    /// and the Brazilian state-suffix set (2026-11-19: "São Paulo
-    /// _SP" beside the bare club name) moved into TeamNameNorm,
-    /// the ONE normalization module every layer now shares. The
-    /// grouping reduction alone kept splitting fixtures on every
-    /// spelling variant the alias tables existed for — the state
-    /// layer resolved "Ý" → "italy" while the cards grouped
-    /// "Ý U17" apart from "Italy U17", and "Al-Ahli Jeddah"
-    /// formed its own fixture beside "Al Ahli SC" — so grouping
-    /// now runs the same pipeline as matching and crest lookup.
-    /// The two functions below keep their names and signatures
-    /// (LeagueClassifier and the crest chain call them) and
-    /// delegate.
+    /// 1.4.5 (FIX-127 port): this layer's private tables are
+    /// GONE — the filler set (incl. "clb", DB-04: "CLB
+    /// Cincinnati" beside "FC Cincinnati") and the Brazilian
+    /// state-suffix set (KH-5, ĐG-6: "São Paulo _SP" beside the
+    /// bare club name) moved into TeamNameNorm, the ONE
+    /// normalization module every layer now shares. The grouping
+    /// reduction alone kept splitting fixtures on every spelling
+    /// variant the alias tables existed for — the state layer
+    /// resolved "Ý" → "italy" while the cards grouped "Ý U17"
+    /// apart from "Italy U17", and "Al-Ahli Jeddah" formed its
+    /// own fixture beside "Al Ahli SC" (DB-08) — so grouping now
+    /// runs the same pipeline as matching and crest lookup. The
+    /// two functions below keep their names and signatures
+    /// (LeagueClassifier, DivisionClassifier and the crest chain
+    /// call them) and delegate.
 
     /// A normalised team name with ONE trailing Brazilian state
     /// token dropped (TeamNameNorm.droppingStateSuffix). Names
@@ -573,6 +557,10 @@ enum FixtureGrouping {
                 buckets.append(Bucket(pairKey: pk, dateKey: dk, idxs: [i]))
             }
         }
+        // Clusters are collected across buckets first
+        // (1.4.9, FL-361): the date bridge below needs every
+        // cluster of a pair side by side before ids register.
+        var pending: [(pairKey: String, dateKey: String, members: [Int])] = []
         for bucket in buckets {
             func earliest(of cluster: [Int]) -> Date {
                 cluster.map { channels[$0].kickoff! }.min()!
@@ -609,9 +597,75 @@ enum FixtureGrouping {
                     .map { clusters[$0] } + [merged]
             }
             for cluster in clusters {
-                let id = "fx2:" + bucket.pairKey + "|" + bucket.dateKey + "|"
-                    + String(Int(earliest(of: cluster).timeIntervalSince1970))
-                register(id, cluster)
+                pending.append((pairKey: bucket.pairKey,
+                                dateKey: bucket.dateKey, members: cluster))
+            }
+        }
+        // 1.4.9 (FL-361, trace escape E2): bridge the ICT date
+        // boundary. The bucket key hard-partitioned on the
+        // stamp's calendar date, so one fixture whose listings
+        // were stamped on neighbouring dates (a scraped extra
+        // carrying 21/11 against the main list's 00:30 22/11)
+        // could NEVER merge, however close the instants — two
+        // board entries for one match, the mis-stamped one
+        // usually bare, because the state lookup's ±1-day seam
+        // forgives 3 h while the grouping forgave nothing.
+        // Clusters of the same pair chaining within that same
+        // 3 h seam ACROSS the boundary are one fixture; the
+        // merged group keeps the earliest cluster's date as
+        // its id basis. Same-date clusters are untouched (the
+        // 45-min chain + live merge above already govern
+        // them), and clusters further apart stay separate —
+        // two real matches of one pair on adjacent days are
+        // many hours apart, never inside the seam.
+        func kickoffSpan(_ members: [Int]) -> (earliest: Date, latest: Date) {
+            let stamps = members.map { channels[$0].kickoff! }
+            return (stamps.min()!, stamps.max()!)
+        }
+        var pairOrder: [String] = []
+        var clustersByPair: [String: [(dateKey: String, members: [Int])]] = [:]
+        for p in pending {
+            if clustersByPair[p.pairKey] == nil { pairOrder.append(p.pairKey) }
+            clustersByPair[p.pairKey, default: []].append((p.dateKey, p.members))
+        }
+        for pair in pairOrder {
+            let clusters = clustersByPair[pair]!.sorted {
+                kickoffSpan($0.members).earliest < kickoffSpan($1.members).earliest
+            }
+            var current: (dateKey: String, members: [Int])?
+            var lastMergedDateKey: String?
+            for c in clusters {
+                guard let cur = current else {
+                    current = c
+                    lastMergedDateKey = c.dateKey
+                    continue
+                }
+                // The bridge test compares the candidate
+                // against the PREVIOUS cluster's date, not the
+                // group's retained (earliest) one: after a
+                // day-1 + day-2 merge, a second day-2 cluster
+                // must test as same-date against day 2 and stay
+                // apart — the 45-min chain already judged it a
+                // different fixture from its day-2 sibling, and
+                // the bridge must never undo a same-date
+                // judgement transitively.
+                if c.dateKey != lastMergedDateKey,
+                   kickoffSpan(c.members).earliest
+                       .timeIntervalSince(kickoffSpan(cur.members).latest) <= 3 * 3600 {
+                    current = (cur.dateKey, cur.members + c.members)
+                    lastMergedDateKey = c.dateKey
+                } else {
+                    let earliest = kickoffSpan(cur.members).earliest
+                    register("fx2:" + pair + "|" + cur.dateKey + "|"
+                        + String(Int(earliest.timeIntervalSince1970)), cur.members)
+                    current = c
+                    lastMergedDateKey = c.dateKey
+                }
+            }
+            if let cur = current {
+                let earliest = kickoffSpan(cur.members).earliest
+                register("fx2:" + pair + "|" + cur.dateKey + "|"
+                    + String(Int(earliest.timeIntervalSince1970)), cur.members)
             }
         }
 

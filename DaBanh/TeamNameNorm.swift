@@ -216,12 +216,6 @@ enum TeamNameNorm {
         "agf aarhus": "agf",
         "lyngby bk": "lyngby",
         "sv darmstadt": "darmstadt",
-        // FIX-137 (DB-31/FL-478), measured on the live ESPN NBA
-        // board + the playlist snapshot (2026-11-24): ESPN writes
-        // "LA Clippers", the playlist writes "Los Angeles
-        // Clippers" — one team, two keys, so the basketball state
-        // could never bind the fixture.
-        "la clippers": "los angeles clippers",
         // REVIEW-127B-LOOP2 Finding 1 (2026-11-20) — measured in
         // the round's own corpus, each pair on the same fixture
         // (same opponent, same date) across sources:
@@ -252,6 +246,19 @@ enum TeamNameNorm {
         "ath bilbao": "athletic",
         "rcd espanyol": "espanyol",
         "rcd espanyol barcelona": "espanyol",
+        // FL-361 (2026-11-21) — measured on the owner's 1.4.8
+        // device clip: a playlist listing writes the club's
+        // full official name "Real Betis Balompié" beside the
+        // feeds' "Real Betis" on the Sevilla fixture — the
+        // bare duplicate's hero headline reads "…vs Real Betis
+        // Balompié" (meta "· 2 nguồn phát") while the bound
+        // entry carries 0–1 + scorers. "balompie" is neither a
+        // filler token nor an alias, so both keys stranded the
+        // long spelling in its own group with no state. The
+        // aarhus test passes: Balompié belongs to this one
+        // club's official name; no distinct club is measured
+        // under the "real betis" stem.
+        "real betis balompie": "real betis",
         // Near-miss sweep dispositions (2026-11-20, FIX-127C) —
         // each measured on ONE fixture (same opponent + same
         // date) in the corpus; bare-stem entries passed the
@@ -443,308 +450,196 @@ enum TeamNameNorm {
         "deportivo": "deportivo a coruna",
         "alaves": "deportivo alaves",
         "deportivo la coruna": "deportivo a coruna",
-        // REVIEW-127D-LOOP1 Finding 1 + Finding 2 (2026-11-20,
-        // FIX-127F) — caught by the chain-4 sweep's
-        // instant-proximity net (names ignored), the detector
-        // the name-similarity nets structurally cannot replace:
-        // - "tuong" → "paredes": the playlist's "Porto vs
-        //   Tường" (3 listings, Cola TV) is the Taça de
-        //   Portugal fixture vs Paredes at the identical
-        //   kickoff instant (2026-11-21 03:45 ICT =
-        //   2026-11-20T20:45Z) whose states the pool carries
-        //   as "paredes vs porto" (FotMob match 6506251 +
-        //   Flashscore). "Tường" is Vietnamese for "wall" and
-        //   "Paredes" is Portuguese for "walls" — a translated
-        //   club name, the national-team alias shape applied
-        //   to a club. Census: the source stem's only corpus
-        //   producer is the Cola TV spelling; the target's
-        //   only producer is USC Paredes.
-        // - "cercle brugge ksv" → "cercle brugge": the
-        //   playlist's two spellings of the Westerlo fixture
-        //   (identical kickoff 2026-11-21 02:45 ICT) rendered
-        //   as two cards. Both groups bind (the KSV group to
-        //   Flashscore's "Cercle Brugge KSV", the short group
-        //   to FotMob's "Cercle Brugge"), so this closes the
-        //   DB-04 duplicate shape, not a bind failure; each
-        //   stem is produced by the one club's spellings only.
-        "tuong": "paredes",
-        "cercle brugge ksv": "cercle brugge",
-        // REVIEW-127F-LOOP3 Findings F1–F7 (2026-11-20,
-        // FIX-127G) — the rebuilt corpus (the playlist
-        // rotated 457 → 474 channels between the chain-5
-        // loop-1/2 fetch and loop 3's) carried a
-        // Nov-21-evening / Nov-22 fixture block whose
-        // spellings stranded seven more groups of the
-        // DB-08 class. Each entry measured same-fixture
-        // (same opponent, identical kickoff instant, team
-        // ids) in the corpus, each stem produced by one
-        // club only:
-        // - "fcv farul constanta" → "farul constanta" and
-        //   "u cluj" → "universitatea cluj": the Farul vs
-        //   U Cluj fixture (Superliga, 2026-11-20T18:30Z,
-        //   live 1–1 at fetch) is filed by FotMob and
-        //   LiveScore under the FCV prefix (FotMob ids
-        //   210132 / 89022) and by Flashscore with the
-        //   away side as "U. Cluj", while the playlist
-        //   and Flashscore's home side write the full
-        //   names — the pool held the fixture under two
-        //   keys, neither of them the playlist's, so the
-        //   card rendered with no state and no home crest
-        //   (the learned registry held Farul under the
-        //   FCV stem). CFR Cluj and Viitorul Cluj are
-        //   different stems and untouched.
-        // - "daejeon" → "daejeon hana citizen": the
-        //   playlist's bare "Daejeon" (vs Gangwon,
-        //   2026-11-21T07:30Z) beside its own and the
-        //   feeds' full-name filings (FotMob id 133900);
-        //   a bound sibling group already carried the
-        //   fixture — the duplicate-card shape. The
-        //   volleyball namesake keys "daejeon jkj" and
-        //   is untouched.
-        // - "okayama" → "fagiano okayama": the playlist's
-        //   bare "Okayama" (vs Gamba Osaka,
-        //   2026-11-21T07:00Z; FotMob id 164739) beside
-        //   its own full-name listings; the volleyball
-        //   Seagulls keep their own stem.
-        // - "baltika kaliningrad" → "baltika": the
-        //   playlist's city-qualified spelling (vs
-        //   Orenburg, 2026-11-21T10:00Z) beside FotMob's
-        //   bare "Baltika" (id 49694).
-        // - "losc lille" → "lille": the playlist's LOSC
-        //   spelling (vs Lyon, 2026-11-21T19:45Z) beside
-        //   every feed's bare "Lille".
-        // - "rc celta" → "celta vigo": the playlist's
-        //   "RC Celta" (vs Real Madrid,
-        //   2026-11-21T20:00Z) beside every feed's
-        //   "Celta Vigo".
-        // - "atletico mineiro" → "atletico": the feeds
-        //   file the Copa Sudamericana fixture (vs Boca
-        //   Juniors, 2026-11-21T22:30Z; FotMob id 10272)
-        //   as "Atlético" / "Atlético-MG" — the MG state
-        //   strip lands both on the bare stem. Atlético
-        //   Madrid never keys bare "atletico" in the
-        //   corpus (always "atletico madrid") and every
-        //   other Atlético keeps its distinguishing
-        //   token — the "deportivo" bare-stem class,
-        //   census-proven on both stems.
-        "fcv farul constanta": "farul constanta",
-        "u cluj": "universitatea cluj",
-        "daejeon": "daejeon hana citizen",
-        "okayama": "fagiano okayama",
-        "baltika kaliningrad": "baltika",
-        "losc lille": "lille",
-        "rc celta": "celta vigo",
-        "atletico mineiro": "atletico",
-        // FIX-129 (2026-11-20, DB-09 / FL-336) — the owner's
-        // 1.28-test screenshots showed Troyes TWICE: the bound
-        // Ligue 1 board "Troyes 2–1 Le Havre" and an unbound
-        // featured card "Troyes vs Havre AC" (league KHÁC, "VS",
-        // placeholder crest). A listing titled "Havre AC"
-        // canonicalises to the bare stem "havre" — "ac" is a
-        // filler token — while every feed and every other
-        // listing lands on "le havre", so the group split and
-        // neither state nor crest could bind to the twin. The
-        // same detector pass (name sweep + kickoff-instant net
-        // over the frozen corpus and the fresh playlist of
-        // 2026-11-20 ~21:40Z) measured eleven more football
-        // splits of the same class in the fresh playlist; each
-        // entry below is measured same-fixture (same opponent,
-        // identical kickoff instant) in that playlist, and the
-        // one-club producer census over the frozen corpus, its
-        // feeds and both fresh playlist files shows each source
-        // stem produced by exactly one club:
-        // - "havre" → "le havre" — the "Havre AC" / bare
-        //   "Havre" forms of Le Havre AC (the club's own full
-        //   name, carried by the feeds as "Le Havre AC"); the
-        //   stem's only measured producer is the owner's
-        //   device playlist (the title had rotated out of both
-        //   fresh files by fetch time — the screenshot is the
-        //   producer evidence).
-        // - "dep independiente" → "independiente medellin" and
-        //   "ind santa fe" → "santa fe" — the fresh playlist's
-        //   "Dep.Independiente vs Ind. Santa Fe" (04:30 21/11)
-        //   beside its own full-name listings of the same
-        //   fixture; BOTH sides carry an alias (the san carlos
-        //   shape — the pair key converges only when both do).
-        // - "atl bucaramanga" → "bucaramanga" — "Atl.
-        //   Bucaramanga vs America de Cali" (06:35 21/11)
-        //   beside the full-name listings; the existing
-        //   "atletico bucaramanga" entry covers the unabbreviated
-        //   spelling only.
-        // - "atl san luis" → "atletico san luis" — "Puebla Vs
-        //   Atl San Luis" (08:00 21/11) beside the full form.
-        // - "dep la coruna" → "deportivo a coruna" — "Alaves Vs
-        //   Dep La Coruna" (20:00 21/11); the "alaves" side
-        //   already converges (FIX-127E).
-        // - "leeds" → "leeds united", "tottenham" →
-        //   "tottenham hotspur", "ipswich" → "ipswich town" —
-        //   bare short forms in the fresh playlist's 22:00
-        //   21/11 listings ("Chelsea vs Leeds", "Tottenham Vs
-        //   Ipswich Town", "Tottenham vs Ipswich") beside the
-        //   full forms every feed writes.
-        // - "psg" → "paris saint germain" — "Ogc Nice Vs Psg"
-        //   (23:15 21/11) beside "OGC Nice vs Paris Saint
-        //   Germain".
-        // - "newcastle" → "newcastle united" — "Newcastle vs
-        //   Arsenal" (00:30 22/11) beside the full form;
-        //   "Newcastle Jets" is a different stem and untouched.
-        // - "olympique lyon" → "lyon" — "LOSC Lille vs
-        //   Olympique Lyon" (02:45 22/11) beside the same
-        //   fixture's "… vs Lyon" listings and every feed's
-        //   bare "Lyon".
-        "havre": "le havre",
-        "dep independiente": "independiente medellin",
-        "ind santa fe": "santa fe",
-        "atl bucaramanga": "bucaramanga",
-        "atl san luis": "atletico san luis",
-        "dep la coruna": "deportivo a coruna",
-        "leeds": "leeds united",
-        "tottenham": "tottenham hotspur",
-        "ipswich": "ipswich town",
-        "psg": "paris saint germain",
-        "newcastle": "newcastle united",
-        "olympique lyon": "lyon",
-        // FIX-130 (2026-11-21, DB-12) — legal-name forms that
-        // canonicalise AWAY from the short canon every source
-        // uses, so a legal-name spelling could never bind.
-        // Proven in the PLAN-130 survey (§5) with the frozen
-        // corpus127 harness: today's canon outputs are
-        // "rc strasbourg alsace", "stade brestois" and
-        // "real betis balompie" beside the feeds' "strasbourg",
-        // "brest" and "real betis". Notes on shape:
-        // - The accented "Balompié" folds to "balompie" inside
-        //   tn_norm before the lookup, so one entry covers both
-        //   spellings.
-        // - "Stade Brestois 29" reaches the table as
-        //   "stade brestois" (the 29 drops earlier in the
-        //   pipeline), so it needs no entry of its own.
-        // - Near-neighbours stay distinct: Dynamo Brest /
-        //   Dinamo Brest are different stems, Real Sociedad /
-        //   Real Madrid untouched, "stade brestois b" keeps its
-        //   reserve identity.
-        // - The last two are the survey's flagged neighbours of
-        //   the identical Stade/RC shape, folded in by the
-        //   leader's D-4 ruling: ESPN's frozen fra.1 payload
-        //   attests "Stade Rennais" while the other sources use
-        //   "Rennes"; "rc lens" diverges from "lens" the same
-        //   way "rc strasbourg" did from "strasbourg".
+        // 1.5.1 (FL-361) — the systematic harvest the owner
+        // ordered after the family-by-family patches kept
+        // missing: every entry below was extracted from ONE
+        // live pull (2026-11-21, harness-151) where the
+        // playlist's full legal name and the feed name (ESPN
+        // and/or FotMob) denote the same club in the same
+        // fixture at the same kickoff instant, the other side
+        // anchored. The specimen families first (the owner's
+        // own photographs), then the rest of the day's harvest
+        // in the same shape. Each target stem has exactly one
+        // producer club in the corpus (the aarhus test).
+        // - Strasbourg/Brest/Lille/Lyon: ESPN and FotMob BOTH
+        //   write the short city names ("Strasbourg", "Brest",
+        //   "Lille", "Lyon" — ESPN fra.1 events "Brest at
+        //   Strasbourg", "Lyon at Lille", 2026-11-21T19:45Z;
+        //   FotMob Ligue 1 identical); the playlist writes the
+        //   legal names. "lyon duchere" keeps its own stem, so
+        //   bare "lyon" is Lyon alone.
         "rc strasbourg alsace": "strasbourg",
-        "rc strasbourg": "strasbourg",
-        "racing strasbourg": "strasbourg",
         "stade brestois": "brest",
-        "stade brest": "brest",
-        "real betis balompie": "real betis",
-        "stade rennais": "rennes",
+        "lille osc": "lille",
+        "losc lille": "lille",
+        "lyonnais": "lyon",
+        "olympique lyonnais": "lyon",
+        // - Celta: feeds write "Celta Vigo"; the playlist also
+        //   writes "RC Celta" and bare "Celta" (the owner's
+        //   Real Madrid photograph: the scoreless twin was the
+        //   "Real Madrid vs Celta" listing).
+        "rc celta": "celta vigo",
+        "celta": "celta vigo",
+        // - Lens: feeds write "Lens"; playlist "RC Lens".
         "rc lens": "lens",
-        // FIX-MU-5 (item F, 2026-11-22) — the tvOS 1.7.3 alias
-        // set (REGRESSION-20261122-ANALYSIS.md), diffed against
-        // this table: all 20 were missing here. Same clubs,
-        // same whole-name shape; the corpus127 harness verdict
-        // for this exact table state is in
-        // theme-mu/FIX-MU-5-REPORT.md.
-        "ai cap": "egypt",
-        "den haag": "ado den haag",
-        "remo belem": "remo",
-        "atletico paranaense": "athletico",
-        "athletico paranaense": "athletico",
-        "celta vigo b": "celta fortuna",
-        "rc celta fortuna": "celta fortuna",
-        "erzurum bb": "erzurumspor",
-        "sassuolo calcio": "sassuolo",
-        "u sassuolo calcio": "sassuolo",
-        "hamburger sv": "hamburger",
-        "hamburg sv": "hamburger",
-        "juventus f c": "juventus",
-        "venezia f c": "venezia",
-        "sg dynamo dresden": "dynamo dresden",
-        "kamatamare": "kamatamare sanuki",
-        "union saint gilloise": "union st gilloise",
-        "ksc": "karlsruher",
-        "sarpsborg ff": "sarpsborg",
-        "man united": "manchester united",
-        // FIX-131 (2026-11-22, DB-15 / FL-397) — measured on
-        // the live playlist of 2026-11-22 (DIAG-131): one
-        // Indonesian Super League fixture (Isenmulang Kalteng
-        // vs Borneo FC Samarinda, 15:30 22/11) is written
-        // FIVE ways across its 12 listings — "Borneo",
-        // "Borneo FC", "Borneo Samarinda", "Borneo FC
-        // Samarinda", "Pusamania Borneo" / "Pusamania Borneo
-        // FC" — and keyed as three fixtures with divergent
-        // states. "Borneo" and "Borneo FC" already land on
-        // the bare stem (the fc drops as filler); the two
-        // entries below close the remaining spellings onto
-        // it. Pusamania is the club's own former name
-        // (Pusamania Borneo FC), not a second club; FotMob
-        // itself files the club as "Borneo Samarinda".
-        // - "asan mugunghwa" → "chungnam asan": the same
-        //   playlist carries one K League 2 fixture (Seoul
-        //   E-Land vs Asan, 14:30 22/11) under both the
-        //   club's pre-2020 name (the Iron Man listing) and
-        //   its current name "Chungnam Asan" (the TOM
-        //   listings), and every feed files it under the
-        //   current name — the old-name group could bind no
-        //   state and rendered "VS" under a LIVE pill. The
-        //   bare token "asan" is deliberately NOT aliased:
-        //   only the full old name maps.
-        "borneo samarinda": "borneo",
-        "pusamania borneo": "borneo",
-        "asan mugunghwa": "chungnam asan",
-        // FIX-133 (2026-11-22, DB-18 / FL-400) — the owner's
-        // 1.32-test photo (10:51 CST) showed Kortrijk vs
-        // Union SG TWICE on one board: the featured card
-        // "Câu lạc bộ Kortrijk vs Union Saint-Gilloise"
-        // (bound, 0:1, crests) and a standard card "Kv
-        // Kortrijk vs Union Sg" (unbound — "VS", no crests).
-        // Both new spellings, traced through the pipeline:
-        // - "Câu lạc bộ Kortrijk" needs NO entry: step 2
-        //   already strips the leading translated decoration
-        //   "cau lac bo", landing on "kortrijk". The class is
-        //   covered by the mechanism, not by an alias.
-        // - "kv kortrijk" → "kortrijk": the Belgian "KV"
-        //   club-form prefix (Koninklijke Voetbalclub) is not
-        //   a filler token and no token alias reaches it, so
-        //   the whole-name entry closes it — the kvc westerlo
-        //   shape. No other club produces this stem.
-        // - "union sg" → "union saint gilloise": the short
-        //   listing form of Royale Union Saint-Gilloise. The
-        //   entry deliberately targets the FULL spelling:
-        //   step 8's second alias pass then resolves it
-        //   through the FIX-MU-5 entry ("union saint
-        //   gilloise" → "union st gilloise"), so every
-        //   spelling of the club lands on the ONE established
-        //   canon "union st gilloise" — the same stem the
-        //   full spelling already produced before this
-        //   change (regression-traced below in FIX-133's
-        //   report: the FIX-MU-5 entry itself is untouched).
-        "kv kortrijk": "kortrijk",
-        "union sg": "union saint gilloise",
-        // FL-482 (2026-11-24) — the fixture the owner caught
-        // live on Sony: the playlist's "Al-Sadd Sports Club"
-        // (JOHAN listing, kickoff 2026-11-25T01:15 ICT) beside
-        // FotMob's "Al-Sadd" (AFC Champions League Elite,
-        // FT 2–1). Measured unbound by dup-scan run
-        // 20261124T132437: playlist pair "al nassr vs al sadd
-        // sports" sits in unbound_with_feed with the FotMob
-        // pair "al nassr vs al sadd" as its near pair — the
-        // home side already converges ("Al Nassr" / "Al Nassr
-        // FC" → "al nassr", fc is filler), the away side
-        // strands on "sports".
-        // Shape fixed by leader ruling (2026-11-24): ONE fix
-        // shape across platforms — the whole-name alias, the
-        // shape of the tvOS copy's "al shamal sports" →
-        // "al shamal" precedent (this tree's copy of the
-        // shared file never received that entry; the two
-        // copies have diverged and are synced by hand, entry
-        // by entry). "sports" is deliberately NOT added to
-        // fillerTokens on this side either: a filler drop is
-        // symmetric across every layer (grouping, binding,
-        // crest keys) and unmeasured beyond this fixture;
-        // that change was frozen first on this side,
-        // considered and deferred by the leader — it may
-        // return as its own measured round with the
-        // unbound-pair backlog. The "al sadd" stem has
-        // exactly one producer club (the aarhus test).
+        // - Inter: the three writings converge on "inter" —
+        //   playlist "Inter Milan", ESPN "Internazionale",
+        //   FotMob "Inter". No other club reduces to the bare
+        //   stem (Inter Miami / Inter Turku keep theirs).
+        "inter milan": "inter",
+        "internazionale": "inter",
+        // - The rest of the 2026-11-21 harvest (same-fixture,
+        //   same-instant, other side anchored; feed writing in
+        //   parentheses):
+        "tigres uanl": "tigres",                    // FotMob "Tigres"
+        "angers sco": "angers",                     // ESPN "Angers"
+        "apia leichhardt tigers": "apia leichhardt", // FotMob
+        "asan mugunghwa": "chungnam asan",          // FotMob (club renamed)
+        "atletico mineiro": "atletico mg",          // FotMob "Atlético MG"
+        "atletico mineiro mg": "atletico mg",       // FotMob "Atlético MG"
+        "fsv mainz": "mainz",                       // ESPN "Mainz 05"
+        "bahia ba": "bahia",                        // ESPN "Bahia"
+        "cruzeiro mg": "cruzeiro",                  // ESPN "Cruzeiro"
+        "besiktas jk": "besiktas",                  // FotMob "Besiktas"
+        "borneo": "borneo samarinda",               // FotMob "Borneo Samarinda"
+        "pusamania borneo": "borneo samarinda",     // FotMob "Borneo Samarinda"
+        "brighton": "brighton hove albion",         // ESPN/FotMob full name
+        "cong an ho chi minh": "cong an ho chi minh city", // FotMob
+        "tp ho chi minh": "cong an ho chi minh city",      // FotMob (club renamed)
+        "gimhae city": "gimhae",                    // FotMob "Gimhae"
+        "guizhou guiyang athletic": "guizhou zhucheng athletic", // FotMob
+        "jeju united": "jeju",                      // FotMob "Jeju"
+        "sv werder bremen": "werder bremen",        // FotMob "Werder Bremen"
+        "kuala lumpur fa": "kuala lumpur city",     // FotMob (club renamed)
+        "u n a m pumas": "pumas",                   // FotMob "Pumas"
+        "shb nang": "nang",                         // FotMob "Đà Nẵng" ("da" is a filler token)
+        "sporting braga": "braga",                  // FotMob "Braga"
+        "ud las palmas": "las palmas",              // ESPN "Las Palmas"
+        "ural yekaterinburg": "ural",               // FotMob "Ural"
+        "twente enschede": "twente",               // FotMob "Twente"
+        "fluminese": "fluminense",                  // ESPN "Fluminense" (playlist typo)
+        // Dup-scan regression 20261122T012437 (2026-11-22) —
+        // every entry measured on that run's own playlist +
+        // feed snapshot (REGRESSION-20261122-ANALYSIS.md).
+        // Two pairs also collapse a duplicate card (Harm B)
+        // outright — Liverpool/MU and Genoa/Sassuolo; the
+        // Athletico/Remo and Juventus/Venezia pairs collapse
+        // only partially (see the non-alias notes at the end
+        // of this block). Sony's BelongKey already carries
+        // four of these entries (man united, den haag,
+        // erzurum bb, ksc) — mirrored here for parity.
+        "man united": "manchester united",          // Phá Làng "Man Utd" twin card beside the bound 37-source group
+        "venezia f c": "venezia",                   // "Venezia F.C." — spaced dots strand bare f/c tokens
+        "sassuolo calcio": "sassuolo",              // "US Sassuolo Calcio" (us is filler)
+        "u sassuolo calcio": "sassuolo",            // "U.S. Sassuolo Calcio" — bare u survives
+        "atletico paranaense": "athletico paranaense", // misspelt stem — converges on the club's OWN full name, never on bare "athletico" (that stem is Athletico SC, Lebanon — see the non-alias notes)
+        "remo belem": "remo",                       // feeds write bare "Remo"
+        "den haag": "ado den haag",                 // FotMob "ADO Den Haag" (Sony parity)
+        "erzurum bb": "erzurumspor",                // FotMob "Erzurumspor" (Sony parity)
+        "ksc": "karlsruher",                        // ESPN "Karlsruher SC" (sc is filler; Sony parity)
+        "ai cap": "egypt",                          // VN national-team block; FotMob "Egypt" (age tag re-attaches)
+        "celta vigo b": "celta fortuna",            // club renamed: Celta's reserve side is now Celta Fortuna
+        "rc celta fortuna": "celta fortuna",        // ESPN's prefixed form of the same club
+        "hamburger sv": "hamburger",                // FotMob form; playlist writes bare "Hamburger"
+        "hamburg sv": "hamburger",                  // ESPN's anglicised form of the same club
+        "sg dynamo dresden": "dynamo dresden",      // ESPN writes "Dynamo Dresden"
+        "kamatamare": "kamatamare sanuki",          // playlist's truncated "Kamatamare Sk" (sk is filler); FotMob full name
+        "union saint gilloise": "union st gilloise", // FotMob "Union St. Gilloise" — whole-name, NOT a saint→st token alias: the token form would merge Saint George SC (Ethiopia) into St George FC (Australia)
+        // Dup-scan regression 20261122T072438 (2026-11-22) —
+        // the run's 17 NEW unbound pairs, each measured on
+        // that run's own playlist + feed snapshot (same
+        // fixture, same kickoff instant, other side
+        // anchored; REGRESSION-20261122-ANALYSIS.md for the
+        // earlier run of the same family). Each target stem
+        // has exactly one producer club in the snapshot
+        // (the aarhus test):
+        "al shamal sports": "al shamal",            // "Al-Shamal Sports Club" (sc/club filler) vs FotMob "Al Shamal"
+        // FL-482 (2026-11-24) — the al shamal shape again, on
+        // the fixture the owner caught live on Sony: the
+        // playlist's "Al-Sadd Sports Club" (JOHAN listing,
+        // kickoff 2026-11-25T01:15 ICT) beside FotMob's
+        // "Al-Sadd" (AFC Champions League Elite, FT 2–1).
+        // Measured unbound by dup-scan run 20261124T132437:
+        // playlist pair "al nassr vs al sadd sports" sits in
+        // unbound_with_feed with the FotMob pair "al nassr vs
+        // al sadd" as its near pair — the home side already
+        // converges ("Al Nassr" / "Al Nassr FC" → "al nassr",
+        // fc is filler), the away side strands on "sports".
+        // "sports" is deliberately NOT added to fillerTokens:
+        // a filler drop is symmetric across every layer
+        // (grouping, binding, crest keys) and unmeasured
+        // beyond this fixture; the whole-name alias is the
+        // measured fix, exactly as Al Shamal above. The
+        // "al sadd" stem has exactly one producer club
+        // (the aarhus test).
         "al sadd sports": "al sadd",
+        "esteghlal tehran": "esteghlal",            // playlist city suffix vs FotMob "Esteghlal"
+        "tractor c": "tractor",                     // "Tractor S.C." — bare c survives step 1 (the juventus shape)
+        "atalanta b c": "atalanta",                 // "Atalanta B.C." vs ESPN "Atalanta"
+        "atl madrid": "atletico madrid",            // playlist abbreviation vs ESPN "Atletico Madrid"
+        "atletico lanus": "lanus",                  // "Club Atlético Lanús" (club/ca filler) vs FotMob "Lanus"
+        "scu torreense": "torreense",               // "SCU Torreense" vs FotMob "Torreense"
+        "vasco gama saf": "vasco gama",             // "Vasco da Gama Saf _ RJ" (da filler, RJ state suffix) vs ESPN "Vasco Gama"
+        "chivas guadalajara": "chivas",             // three playlist spellings of Club Deportivo Guadalajara,
+        "deportivo guadalajara": "chivas",          // all on the Cruz Azul fixture (2026-11-23) that
+        "guadalajara chivas": "chivas",             // FotMob carries as "Chivas"
+        "instituto cordoba": "instituto",           // "Instituto de Córdoba" (de filler) vs FotMob "Instituto" — the belgrano cordoba shape
+        "olympique marseille": "marseille",         // playlist full name vs ESPN "Marseille" — the olympique lyonnais shape
+        "birmingham": "birmingham city",            // women's fixture: the playlist's bare "Nữ Birmingham" vs FotMob "Birmingham City" — the bare form maps UP to the binding key (the elversberg precedent); one club, marker discipline unchanged
+        "tottenham": "tottenham hotspur",           // women's fixture: the playlist's "Nữ Tottenham" vs FotMob "Tottenham Hotspur"; the men's listings already write the full name, and no second Tottenham club exists
+        // Two REVERSALS of the 1.7.3 gate notes below,
+        // reversed on the regression runs' own feed
+        // evidence (2026-11-22) — the earlier verdicts and
+        // their reasoning stay recorded at the end of this
+        // block; what changed is the evidence:
+        // - "juventus f c": the stranded spelling is the
+        //   playlist's dotted name for THIS club in THIS
+        //   fixture (vs Venezia; ESPN "Juventus"), the
+        //   "hellas verona f c" precedent is this table's
+        //   own, and the distinct-club stems the old note
+        //   named (CA Juventus &c.) reduce to "juventus"
+        //   with or without this entry — the alias adds
+        //   only the dotted-Turin spelling to that stem.
+        // - "sarpsborg ff": in the measured fixture the
+        //   feed's own "Sarpsborg 08" reduces to
+        //   "sarpsborg" (the numeric drops) — the feed
+        //   stem IS Sarpsborg 08 in this fixture (vs
+        //   Lillestrøm, Eliteserien). The Sarpsborg FK
+        //   caution stands as a warning, but pair keys
+        //   still separate fixtures by opponent + kickoff.
+        "juventus f c": "juventus",
+        "sarpsborg ff": "sarpsborg",
+        // - "sarpsborg ff" deliberately NOT aliased
+        //   (gate round 3, 2026-11-22): its only binding
+        //   target "sarpsborg" is Sarpsborg FK's stem (fk
+        //   is filler) — a distinct club from Sarpsborg
+        //   08 FF (they met in the Norwegian Cup, 2024).
+        //   The aarhus discipline: the playlist's FF
+        //   listing stays unbound rather than merge two
+        //   clubs into one key.
+        //   ⚠ REVERSED later the same day (1.7.6, dup-scan
+        //   run 20261122T072438 #17): the feed's own
+        //   "Sarpsborg 08" reduces to this very stem — see
+        //   the "sarpsborg ff" entry above. This note is
+        //   kept as the record of the earlier verdict and
+        //   its caution.
+        // - "juventus f c" deliberately NOT aliased
+        //   (gate R3 round 1, 2026-11-22): its only
+        //   binding target "juventus" is the natural stem
+        //   of other extant clubs (CA Juventus of São
+        //   Paulo, GE Juventus, Juventus F.C. of Belize —
+        //   ⚠ REVERSED later the same day (1.7.6, dup-scan
+        //   run 20261122T072438 #11/#12): see the
+        //   "juventus f c" entry above. Kept as history.
+        //   whose dotted name is this very key). The
+        //   playlist's dotted Turin spelling stays a
+        //   separate group; the Venezia side still merges.
+        // - Bare "athletico" deliberately NOT converged
+        //   with the Paranaense long forms (gate R3
+        //   round 1, 2026-11-22): "athletico" is Athletico
+        //   SC of Lebanon's stem. The long forms converge
+        //   on the club's own full name instead; ESPN's
+        //   bare form keeps its shipped behaviour.
     ]
 
     /// Trailing city qualifiers (step 7 — measured 2026-11-20,
